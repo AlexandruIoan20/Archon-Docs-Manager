@@ -1,17 +1,47 @@
 import { describe, expect, it } from 'vitest'
+import type { ArchonDiagram } from '@/core/types'
+import { NODE_KINDS } from '../../constants/node-kinds'
 import { diagramFileSchema } from '@/core/schemas/diagram.schema'
 import { PHISHING, SEQUENCE } from '@/test/sample-diagram'
 import { fileToGraph, graphToFile, isDefaultViewport } from '../graph-mapping'
 import { stepZoom } from '../zoom'
 
+/** `diagram` with each node given its kind's size where it has none. */
+const withDefaultSizes = (diagram: ArchonDiagram): ArchonDiagram => ({
+  ...diagram,
+  data: {
+    ...diagram.data,
+    nodes: diagram.data.nodes.map((node) => ({
+      ...NODE_KINDS[node.type].size,
+      ...node
+    }))
+  }
+})
+
 describe('graph mapping', () => {
-  it('round-trips a file without losing anything', () => {
-    expect(graphToFile(fileToGraph(PHISHING))).toEqual(PHISHING)
+  it('round-trips a file without losing anything, sizing nodes saved without a size', () => {
+    const file = graphToFile(fileToGraph(PHISHING))
+    expect(file).toEqual(withDefaultSizes(PHISHING))
+    expect(file.data.nodes[1]).toMatchObject({
+      width: 176,
+      height: 64,
+      futureField: { keep: true }
+    })
+    // Once sized, a file goes through unchanged.
+    expect(graphToFile(fileToGraph(file))).toEqual(file)
+  })
+
+  it('keeps a size of its own', () => {
+    const graph = fileToGraph(PHISHING)
+    graph.nodes[0] = { ...graph.nodes[0]!, width: 300, height: 90 }
+    const file = graphToFile(graph)
+    expect(file.data.nodes[0]).toMatchObject({ width: 300, height: 90 })
+    expect(fileToGraph(file).nodes[0]).toMatchObject({ width: 300, height: 90 })
   })
 
   it('round-trips sequence separators with their size', () => {
     const file = graphToFile(fileToGraph(SEQUENCE))
-    expect(file).toEqual(SEQUENCE)
+    expect(file).toEqual(withDefaultSizes(SEQUENCE))
     expect(file.data.nodes[2]).toMatchObject({ type: 'seq-sync', width: 420, height: 20 })
     expect(file.data.nodes[3]).toMatchObject({ type: 'seq-section', width: 24, height: 480 })
   })
@@ -44,7 +74,7 @@ describe('graph mapping', () => {
     expect(file.data.nodes[0]).not.toHaveProperty('selected')
     expect(file.data.nodes[0]).not.toHaveProperty('measured')
     expect(file.data.edges[0]).not.toHaveProperty('selected')
-    expect(diagramFileSchema.parse(file)).toEqual(PHISHING)
+    expect(diagramFileSchema.parse(file)).toEqual(withDefaultSizes(PHISHING))
   })
 
   it('knows an untouched viewport', () => {

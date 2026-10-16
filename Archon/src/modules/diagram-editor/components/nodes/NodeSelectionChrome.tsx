@@ -1,27 +1,15 @@
 import { Icon } from '@/shared/components/icons'
 import { useDiagramStoreApi } from '../../store/DiagramStoreProvider'
 
-const GRIPS = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'] as const
-
 /**
- * Ring, six grips, the id badge and the delete button around a selected node.
- * `grips: false` for nodes whose resize controls stand in their place.
+ * Ring, id badge and delete button around a selected node. The resize
+ * handles (`NodeResizeChrome`) stand where the corner grips used to be.
  */
-export function NodeSelectionChrome({
-  id,
-  grips = true
-}: {
-  id: string
-  grips?: boolean
-}): React.JSX.Element {
+export function NodeSelectionChrome({ id }: { id: string }): React.JSX.Element {
   const store = useDiagramStoreApi()
   return (
     <>
       <div aria-hidden className="ar-node-ring" />
-      {grips &&
-        GRIPS.map((grip) => (
-          <span key={grip} aria-hidden className={`ar-node-grip ar-node-grip--${grip}`} />
-        ))}
       <div className="ar-node-toolbar nodrag nopan">
         <span className="ar-node-badge">{id}</span>
         <button

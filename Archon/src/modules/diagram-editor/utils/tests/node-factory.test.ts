@@ -21,7 +21,7 @@ describe('node factory', () => {
       selected: true,
       data: { label: 'Action', stroke: null }
     })
-    expect(node).not.toHaveProperty('width')
+    expect(node).toMatchObject({ width: 176, height: 64 })
     const decision = createNode('decision', { x: 100, y: 100 }, [], DEFAULT_STYLE)
     expect(decision.position).toEqual({ x: 50, y: 50 })
   })

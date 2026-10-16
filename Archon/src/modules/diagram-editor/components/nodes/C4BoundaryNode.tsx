@@ -1,8 +1,9 @@
 import { memo } from 'react'
-import { NodeResizer, type NodeProps } from '@xyflow/react'
+import type { NodeProps } from '@xyflow/react'
 import { NODE_KINDS, nodeColor } from '../../constants/node-kinds'
 import type { FlowNode } from '../../utils/graph-mapping'
 import { c4TypeLine } from './c4-labels'
+import { NodeResizeChrome } from './NodeResizeChrome'
 
 /**
  * A C4 boundary: a dashed frame around the elements of a system or container,
@@ -12,13 +13,7 @@ import { c4TypeLine } from './c4-labels'
 function C4BoundaryNodeComponent({ type, data, selected }: NodeProps<FlowNode>): React.JSX.Element {
   return (
     <>
-      <NodeResizer
-        isVisible={Boolean(selected)}
-        minWidth={160}
-        minHeight={100}
-        lineClassName="ar-resize-line"
-        handleClassName="ar-resize-handle"
-      />
+      <NodeResizeChrome type={type} selected={selected} />
       <div
         role="group"
         aria-label={`${NODE_KINDS[type].label} ${data.label}`.trim()}

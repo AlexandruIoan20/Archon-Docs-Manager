@@ -1,7 +1,7 @@
 import type { XYPosition } from '@xyflow/react'
 import type { DiagramNodeType } from '@/core/types'
 import { diagramNodeDataSchema } from '@/core/schemas/diagram.schema'
-import { isSequenceSeparator, NODE_KINDS } from '../constants/node-kinds'
+import { NODE_KINDS } from '../constants/node-kinds'
 import type { EdgeHandles } from './edge-handles'
 import type { FlowEdge, FlowNode } from './graph-mapping'
 
@@ -25,10 +25,6 @@ const FREE_FORM: ReadonlySet<DiagramNodeType> = new Set(['shape-rect', 'shape-el
 /** Shapes and free text carry their own style and size; SOAR nodes use their kind's. */
 export const isFreeForm = (type: DiagramNodeType | undefined): boolean =>
   type !== undefined && FREE_FORM.has(type)
-
-/** Nodes that keep their own size in the file: shapes, text, C4 boundaries and sequence separators. */
-export const isResizable = (type: DiagramNodeType | undefined): boolean =>
-  isFreeForm(type) || type === 'c4-boundary' || isSequenceSeparator(type)
 
 /** The label a new node starts with; sections are numbered `Section 1`, `Section 2`… */
 function initialLabel(type: DiagramNodeType, existing: readonly FlowNode[]): string {
@@ -72,8 +68,9 @@ export function createNode(
     position: { x: Math.round(center.x - width / 2), y: Math.round(center.y - height / 2) },
     data,
     selected: true,
-    // Resizable nodes keep their size in the file; SOAR nodes have a fixed one.
-    ...(isResizable(type) ? { width, height } : {}),
+    // Every node is resizable and keeps its size in the file.
+    width,
+    height,
     // A boundary or a section line lies under what it frames, and under the edges.
     ...(boundary || type === 'seq-section' ? { zIndex: -1 } : {})
   }

@@ -26,7 +26,7 @@ function SequenceSectionNodeComponent({
             key={end}
             position={end}
             resizeDirection="vertical"
-            minHeight={80}
+            minHeight={NODE_KINDS[type].minSize.height}
             className="ar-resize-handle"
           />
         ))}
@@ -41,7 +41,7 @@ function SequenceSectionNodeComponent({
           {data.label || 'Untitled section'}
         </span>
       </div>
-      {selected && <NodeSelectionChrome id={id} grips={false} />}
+      {selected && <NodeSelectionChrome id={id} />}
     </>
   )
 }

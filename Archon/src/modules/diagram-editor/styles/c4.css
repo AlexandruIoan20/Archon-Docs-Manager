@@ -1,16 +1,6 @@
 /* C4 model nodes. They reuse the skins of `nodes.css` (card, outline, solid)
    through the same `--node-*` variables, with C4's centred text. */
 
-.ar-node.ar-c4 {
-  width: 220px;
-  height: 128px;
-}
-
-.ar-node.ar-c4--person {
-  width: 200px;
-  height: 156px;
-}
-
 .ar-c4 .ar-c4-body {
   flex-direction: column;
   justify-content: center;
@@ -52,14 +42,12 @@
 }
 
 .ar-c4-description {
-  display: -webkit-box;
+  min-height: 0;
   margin-top: 4px;
   overflow: hidden;
   color: var(--text2);
   font-size: 11px;
   line-height: 1.35;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   overflow-wrap: anywhere;
 }
 

@@ -24,7 +24,7 @@ function SequenceSyncNodeComponent({
             key={side}
             position={side}
             resizeDirection="horizontal"
-            minWidth={40}
+            minWidth={NODE_KINDS[type].minSize.width}
             className="ar-resize-handle"
           />
         ))}
@@ -37,7 +37,7 @@ function SequenceSyncNodeComponent({
         <span aria-hidden className="ar-seq-sync-bar" />
         {data.label && <span className="ar-seq-sync-label">{data.label}</span>}
       </div>
-      {selected && <NodeSelectionChrome id={id} grips={false} />}
+      {selected && <NodeSelectionChrome id={id} />}
     </>
   )
 }

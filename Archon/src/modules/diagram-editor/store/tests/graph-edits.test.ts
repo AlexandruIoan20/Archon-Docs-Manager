@@ -12,6 +12,20 @@ const make = (): DiagramStoreApi => createDiagramStore(fileToGraph(PHISHING), PH
 const ids = (items: { id: string }[]): string[] => items.map((item) => item.id)
 
 describe('graph edits', () => {
+  it('keeps the size when the outline stays, and re-sizes around the centre when it changes', () => {
+    const store = make()
+    // N2 is a 176×64 action at (0, 120): its centre is (88, 152).
+    store.getState().changeNodeType('N2', 'integration')
+    expect(store.getState().nodes[1]).toMatchObject({ width: 176, height: 64 })
+    store.getState().changeNodeType('N2', 'decision')
+    expect(store.getState().nodes[1]).toMatchObject({
+      type: 'decision',
+      width: 100,
+      height: 100,
+      position: { x: 38, y: 102 }
+    })
+  })
+
   it('adds a selected node and undoes it', () => {
     const store = make()
     const id = store.getState().addNode('decision', { x: 50, y: 50 })

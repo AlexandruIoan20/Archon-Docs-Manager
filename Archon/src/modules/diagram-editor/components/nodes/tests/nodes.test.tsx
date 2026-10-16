@@ -105,6 +105,12 @@ describe('SOAR nodes', () => {
     expect(within(action).getByText('N2')).toBeInTheDocument()
     expect(screen.queryByLabelText('Delete N1')).toBeNull()
 
+    // Resize handles stand around the selected node only.
+    const resizable = (id: string): Element | null =>
+      screen.getByTestId(`rf__node-${id}`).querySelector('.react-flow__resize-control')
+    expect(resizable('N2')).not.toBeNull()
+    expect(resizable('N1')).toBeNull()
+
     fireEvent.click(within(action).getByLabelText('Delete N2'))
     expect(store.getState().nodes.map((n) => n.id)).toEqual(['N1', 'N3', 'N4', 'N5'])
     // The edge attached to N2 goes with it.
