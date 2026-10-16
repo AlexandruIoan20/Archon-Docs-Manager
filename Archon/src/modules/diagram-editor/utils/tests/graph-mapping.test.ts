@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { diagramFileSchema } from '@/core/schemas/diagram.schema'
-import { PHISHING } from '@/test/sample-diagram'
+import { PHISHING, SEQUENCE } from '@/test/sample-diagram'
 import { fileToGraph, graphToFile, isDefaultViewport } from '../graph-mapping'
 import { stepZoom } from '../zoom'
 
 describe('graph mapping', () => {
   it('round-trips a file without losing anything', () => {
     expect(graphToFile(fileToGraph(PHISHING))).toEqual(PHISHING)
+  })
+
+  it('round-trips sequence separators with their size', () => {
+    const file = graphToFile(fileToGraph(SEQUENCE))
+    expect(file).toEqual(SEQUENCE)
+    expect(file.data.nodes[2]).toMatchObject({ type: 'seq-sync', width: 420, height: 20 })
+    expect(file.data.nodes[3]).toMatchObject({ type: 'seq-section', width: 24, height: 480 })
   })
 
   it('maps edge labels to React Flow and back', () => {

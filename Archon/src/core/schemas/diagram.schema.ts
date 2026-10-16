@@ -50,7 +50,9 @@ export const DIAGRAM_NODE_TYPES = [
   'c4-container',
   'c4-database',
   'c4-component',
-  'c4-boundary'
+  'c4-boundary',
+  'seq-sync',
+  'seq-section'
 ] as const
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a #RRGGBB color')

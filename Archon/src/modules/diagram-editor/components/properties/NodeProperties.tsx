@@ -1,6 +1,13 @@
 import { useId } from 'react'
 import { Input, Textarea, TagInput, Toggle } from '@/shared/components/ui'
-import { canBeExternal, isC4, NODE_KINDS, nodeColor, nodeIcon } from '../../constants/node-kinds'
+import {
+  canBeExternal,
+  isC4,
+  isSequenceSeparator,
+  NODE_KINDS,
+  nodeColor,
+  nodeIcon
+} from '../../constants/node-kinds'
 import { useCommitOnFocus } from '../../hooks/useCommitOnFocus'
 import { useTagSuggestions } from '../../hooks/useTagSuggestions'
 import { useDiagramStore } from '../../store/DiagramStoreProvider'
@@ -25,8 +32,25 @@ function subtitleLabel(type: FlowNode['type']): string | null {
       return 'Technology'
     case 'c4-boundary':
       return 'Bounds'
+    case 'seq-sync':
+    case 'seq-section':
+      return null
     default:
       return 'Subtitle'
+  }
+}
+
+/** The name field: a section's title, a sync bar's label, a text's text. */
+function nameLabel(type: FlowNode['type']): string {
+  switch (type) {
+    case 'text':
+      return 'Text'
+    case 'seq-section':
+      return 'Title'
+    case 'seq-sync':
+      return 'Label'
+    default:
+      return 'Name'
   }
 }
 
@@ -52,6 +76,7 @@ export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element 
   const suggestions = useTagSuggestions()
   const kind = NODE_KINDS[node.type ?? 'element'] ?? NODE_KINDS.element
   const freeForm = isFreeForm(node.type)
+  const separator = isSequenceSeparator(node.type)
   const subtitle = freeForm ? null : subtitleLabel(node.type)
   const { data } = node
   const color = nodeColor(node.type, data.color, data.external)
@@ -73,12 +98,12 @@ export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element 
       <NodeIdentity
         icon={nodeIcon(node.type, data.icon)}
         color={color}
-        title={freeForm || isC4(node.type) ? kind.label : `${kind.label} node`}
+        title={freeForm || separator || isC4(node.type) ? kind.label : `${kind.label} node`}
         id={node.id}
       />
 
       <div className="grid grid-cols-1 gap-3.5 @min-[320px]:grid-cols-2 @min-[320px]:gap-2.5">
-        <Field label={node.type === 'text' ? 'Text' : 'Name'} htmlFor={ids.name}>
+        <Field label={nameLabel(node.type)} htmlFor={ids.name}>
           <Input id={ids.name} {...text('label')} />
         </Field>
         {subtitle && (
@@ -98,15 +123,17 @@ export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element 
           <Field label="Description" htmlFor={ids.description}>
             <Textarea id={ids.description} className="h-[74px]" {...text('description')} />
           </Field>
-          <Field label="Tags" htmlFor={ids.tags}>
-            <TagInput
-              id={ids.tags}
-              tags={data.tags}
-              suggestions={suggestions}
-              onAdd={(tag) => set({ tags: [...data.tags, tag] })}
-              onRemove={(tag) => set({ tags: data.tags.filter((t) => t !== tag) })}
-            />
-          </Field>
+          {!separator && (
+            <Field label="Tags" htmlFor={ids.tags}>
+              <TagInput
+                id={ids.tags}
+                tags={data.tags}
+                suggestions={suggestions}
+                onAdd={(tag) => set({ tags: [...data.tags, tag] })}
+                onRemove={(tag) => set({ tags: data.tags.filter((t) => t !== tag) })}
+              />
+            </Field>
+          )}
         </>
       )}
 
@@ -135,7 +162,9 @@ export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element 
             />
           </div>
         )}
-        <DeleteButton>{freeForm ? 'Delete shape' : 'Delete node'}</DeleteButton>
+        <DeleteButton>
+          {freeForm ? 'Delete shape' : separator ? 'Delete separator' : 'Delete node'}
+        </DeleteButton>
       </div>
     </div>
   )

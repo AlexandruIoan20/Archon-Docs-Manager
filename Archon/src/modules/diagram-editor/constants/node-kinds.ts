@@ -6,7 +6,7 @@ export interface NodeKind {
   label: string
   defaultIcon: IconName
   defaultColor: string
-  shape: 'rect' | 'diamond' | 'person' | 'cylinder' | 'boundary'
+  shape: 'rect' | 'diamond' | 'person' | 'cylinder' | 'boundary' | 'sync' | 'section'
   size: { width: number; height: number }
   supportsRetry: boolean
 }
@@ -18,6 +18,8 @@ const TEXT = { width: 140, height: 32 }
 const C4_BOX = { width: 220, height: 128 }
 const C4_PERSON = { width: 200, height: 156 }
 const C4_BOUNDARY = { width: 520, height: 320 }
+const SEQ_SYNC = { width: 360, height: 20 }
+const SEQ_SECTION = { width: 24, height: 480 }
 
 const c4 = (
   label: string,
@@ -98,8 +100,28 @@ export const NODE_KINDS: Record<DiagramNodeType, NodeKind> = {
   'c4-container': c4('Container', 'box', C4_COLORS.container),
   'c4-database': c4('Database', 'database', C4_COLORS.container, 'cylinder'),
   'c4-component': c4('Component', 'component', C4_COLORS.component),
-  'c4-boundary': c4('Boundary', 'boundary', C4_COLORS.boundary, 'boundary', C4_BOUNDARY)
+  'c4-boundary': c4('Boundary', 'boundary', C4_COLORS.boundary, 'boundary', C4_BOUNDARY),
+  'seq-sync': {
+    label: 'Sync bar',
+    defaultIcon: 'syncBar',
+    defaultColor: NODE_COLORS.neutral,
+    shape: 'sync',
+    size: SEQ_SYNC,
+    supportsRetry: false
+  },
+  'seq-section': {
+    label: 'Section',
+    defaultIcon: 'columns',
+    defaultColor: NODE_COLORS.neutral,
+    shape: 'section',
+    size: SEQ_SECTION,
+    supportsRetry: false
+  }
 }
+
+/** Sequence diagram separators: a sync bar and a titled section line; never connected. */
+export const isSequenceSeparator = (type: DiagramNodeType | undefined): boolean =>
+  type === 'seq-sync' || type === 'seq-section'
 
 /** C4 model nodes: drawn by `C4Node`, described by a type line and a description. */
 export const isC4 = (type: DiagramNodeType | undefined): boolean =>

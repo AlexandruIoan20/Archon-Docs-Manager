@@ -6,7 +6,7 @@ import { TitleBarDensityContext } from '@/shared/components/layout/title-bar/Tit
 import { createArchonApiMock } from '@/test/archon-api-mock'
 import { ok } from '@/test/workspace-api-mock'
 import { queryWrapper } from '@/test/render-with-query'
-import { PHISHING } from '@/test/sample-diagram'
+import { PHISHING, SEQUENCE } from '@/test/sample-diagram'
 import type { DiagramStoreApi } from '../../store/diagram.store'
 import { getStore } from '../../store/store-registry'
 import { DiagramEditor } from '../DiagramEditor'
@@ -24,7 +24,10 @@ const nodeEl = (id: string): HTMLElement => screen.getByTestId(`rf__node-${id}`)
 describe('diagram tools', () => {
   let tab: EditorTabRef
 
-  async function renderDiagram(density: 'full' | 'minimal' = 'full'): Promise<DiagramStoreApi> {
+  async function renderDiagram(
+    density: 'full' | 'minimal' = 'full',
+    nodeCount = 2
+  ): Promise<DiagramStoreApi> {
     render(
       <TitleBarDensityContext.Provider value={density}>
         <DiagramToolbar tab={tab} />
@@ -34,7 +37,7 @@ describe('diagram tools', () => {
     )
     await waitFor(() => expect(getStore(tab.tabId)).toBeDefined())
     await screen.findByRole('toolbar', { name: 'Canvas tools' })
-    await waitFor(() => expect(screen.getAllByTestId(/^rf__node-/)).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByTestId(/^rf__node-/)).toHaveLength(nodeCount))
     return getStore(tab.tabId) as DiagramStoreApi
   }
 
@@ -75,6 +78,33 @@ describe('diagram tools', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Node type' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Decision' }))
     expect(store.getState()).toMatchObject({ tool: 'node', nodeKind: 'decision' })
+  })
+
+  it('offers the sequence separators in a sequence diagram only', async () => {
+    window.archon!.fs.readDiagram = vi.fn().mockResolvedValue(ok(SEQUENCE))
+    const store = await renderDiagram('full', 4)
+    fireEvent.click(screen.getByRole('button', { name: 'Node type' }))
+    const menu = screen.getByRole('menu', { name: 'Node type' })
+    expect(within(menu).getByRole('menuitem', { name: 'Action' })).toBeInTheDocument()
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Section' }))
+    expect(store.getState()).toMatchObject({ tool: 'node', nodeKind: 'seq-section' })
+    fireEvent.click(screen.getByRole('button', { name: 'Node type' }))
+    expect(screen.getByRole('menuitem', { name: 'Sync bar' })).toBeInTheDocument()
+  })
+
+  it('keeps the separators out of other diagrams', async () => {
+    await renderDiagram()
+    fireEvent.click(screen.getByRole('button', { name: 'Node type' }))
+    expect(screen.queryByRole('menuitem', { name: 'Sync bar' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Section' })).toBeNull()
+  })
+
+  it('does not start an edge on a separator', async () => {
+    window.archon!.fs.readDiagram = vi.fn().mockResolvedValue(ok(SEQUENCE))
+    const store = await renderDiagram('full', 4)
+    act(() => store.getState().setTool('connect'))
+    fireEvent.click(nodeEl('N3'))
+    expect(store.getState().connectFrom).toBeNull()
   })
 
   it('connects two nodes in two clicks, with a hint and a status', async () => {

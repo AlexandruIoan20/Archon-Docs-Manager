@@ -2,7 +2,7 @@ import type { DiagramNodeType } from '@/core/types'
 import type { ShortcutId } from '@/core/constants/shortcuts'
 import type { ContextMenuEntry } from '@/shared/components/ui'
 import { ALIGN_COMMANDS, ARRANGE_COMMANDS, type LayoutCommand } from '../constants/layout-commands'
-import { isC4, NODE_KINDS } from '../constants/node-kinds'
+import { isC4, isSequenceSeparator, NODE_KINDS } from '../constants/node-kinds'
 import { C4_KINDS, PLACEABLE_KINDS, type PlaceableKind } from '../constants/tools'
 import type { AlignMode } from './align'
 import type { LayoutDirection } from './auto-layout'
@@ -76,7 +76,8 @@ const NODE_TYPES: readonly DiagramNodeType[] = [...PLACEABLE_KINDS, 'element']
 const C4_TYPES: readonly DiagramNodeType[] = C4_KINDS.filter((kind) => kind !== 'c4-boundary')
 
 function convertibleTypes(type: DiagramNodeType | undefined): readonly DiagramNodeType[] {
-  if (isFreeForm(type) || type === 'c4-boundary') return []
+  // Separators differ in shape and size: neither turns into the other, nor into a node.
+  if (isFreeForm(type) || type === 'c4-boundary' || isSequenceSeparator(type)) return []
   return isC4(type) ? C4_TYPES : NODE_TYPES
 }
 

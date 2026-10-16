@@ -1,7 +1,7 @@
 import type { XYPosition } from '@xyflow/react'
 import type { DiagramNodeType } from '@/core/types'
 import { diagramNodeDataSchema } from '@/core/schemas/diagram.schema'
-import { NODE_KINDS } from '../constants/node-kinds'
+import { isSequenceSeparator, NODE_KINDS } from '../constants/node-kinds'
 import type { EdgeHandles } from './edge-handles'
 import type { FlowEdge, FlowNode } from './graph-mapping'
 
@@ -26,9 +26,19 @@ const FREE_FORM: ReadonlySet<DiagramNodeType> = new Set(['shape-rect', 'shape-el
 export const isFreeForm = (type: DiagramNodeType | undefined): boolean =>
   type !== undefined && FREE_FORM.has(type)
 
-/** Nodes that keep their own size in the file: shapes, text and C4 boundaries. */
+/** Nodes that keep their own size in the file: shapes, text, C4 boundaries and sequence separators. */
 export const isResizable = (type: DiagramNodeType | undefined): boolean =>
-  isFreeForm(type) || type === 'c4-boundary'
+  isFreeForm(type) || type === 'c4-boundary' || isSequenceSeparator(type)
+
+/** The label a new node starts with; sections are numbered `Section 1`, `Section 2`… */
+function initialLabel(type: DiagramNodeType, existing: readonly FlowNode[]): string {
+  if (type === 'text') return 'Text'
+  if (type === 'seq-section') {
+    return `Section ${existing.filter((node) => node.type === 'seq-section').length + 1}`
+  }
+  if (isFreeForm(type) || type === 'seq-sync') return ''
+  return NODE_KINDS[type].label
+}
 
 /** A new node centred on `center`, selected, with defaults for its type. */
 export function createNode(
@@ -42,7 +52,7 @@ export function createNode(
   const freeForm = isFreeForm(type)
   const boundary = type === 'c4-boundary'
   const data = diagramNodeDataSchema.parse({
-    label: type === 'text' ? 'Text' : freeForm ? '' : kind.label,
+    label: initialLabel(type, existing),
     ...(boundary ? { subtitle: 'Software System' } : {}),
     ...(freeForm
       ? {
@@ -64,8 +74,8 @@ export function createNode(
     selected: true,
     // Resizable nodes keep their size in the file; SOAR nodes have a fixed one.
     ...(isResizable(type) ? { width, height } : {}),
-    // A boundary lies under what it frames, and under the edges.
-    ...(boundary ? { zIndex: -1 } : {})
+    // A boundary or a section line lies under what it frames, and under the edges.
+    ...(boundary || type === 'seq-section' ? { zIndex: -1 } : {})
   }
 }
 

@@ -1,6 +1,7 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { useReactFlow, type Connection, type ReactFlowProps } from '@xyflow/react'
 import { useUiStore } from '@/store'
+import { isSequenceSeparator } from '../constants/node-kinds'
 import { placedNodeType } from '../constants/tools'
 import { useDiagramStore, useDiagramStoreApi } from '../store/DiagramStoreProvider'
 import type { FlowEdge, FlowNode } from '../utils/graph-mapping'
@@ -44,7 +45,8 @@ export function useCanvasInteractions(): CanvasProps {
 
   const onNodeClick = (_event: ReactMouseEvent, node: FlowNode): void => {
     const state = store.getState()
-    if (state.tool !== 'connect') return
+    // Separators carry no edges: a click on one does not start or end an edge.
+    if (state.tool !== 'connect' || isSequenceSeparator(node.type)) return
     if (!state.connectFrom) {
       state.setConnectFrom(node.id)
     } else if (state.connectFrom === node.id) {

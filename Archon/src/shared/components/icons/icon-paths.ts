@@ -182,7 +182,11 @@ export const ICON_PATHS = {
     roundedRect(16, 17, 6, 5, 1),
     'M12 7v5',
     'M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3'
-  ]
+  ],
+  /** Two parallel flows joining at a bar (sequence sync). */
+  syncBar: ['M7 3v7', 'M17 3v7', { d: 'M3 12h18', strokeWidth: 2.5 }, 'M12 14v7'],
+  /** Columns split by a dashed line (sequence section). */
+  columns: [roundedRect(3, 3, 18, 18, 2), 'M12 3v3', 'M12 9v2', 'M12 14v2', 'M12 19v2']
 } as const satisfies Record<string, readonly IconPath[]>
 
 export type IconName = keyof typeof ICON_PATHS

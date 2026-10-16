@@ -45,4 +45,13 @@ describe('arrange', () => {
     const note = node('T1', 900, 900, 'text')
     expect(arrangeable([...NODES, note], EDGES).map((n) => n.id)).toEqual(['N1', 'N2', 'N3'])
   })
+
+  it('leaves sequence separators where the user put them', () => {
+    const separators = [node('S1', 0, 400, 'seq-sync'), node('S2', -40, 0, 'seq-section')]
+    expect(arrangeable([...NODES, ...separators], EDGES).map((n) => n.id)).toEqual([
+      'N1',
+      'N2',
+      'N3'
+    ])
+  })
 })
