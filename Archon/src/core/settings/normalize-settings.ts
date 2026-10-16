@@ -2,6 +2,7 @@ import type {
   AppSettings,
   AppearanceSettings,
   LayoutSettings,
+  MinimapSettings,
   PanelSettings,
   SessionSettings,
   SettingsPatch,
@@ -17,6 +18,7 @@ import {
 } from '@/core/constants/app.constants'
 import {
   INSPECTOR_WIDTH,
+  MINIMAP_SIZE,
   SIDEBAR_WIDTH,
   type PanelWidthLimits
 } from '@/core/constants/layout.constants'
@@ -70,11 +72,26 @@ function normalizePanel(raw: unknown, limits: PanelWidthLimits): PanelSettings {
   }
 }
 
+/** Within the minimap's limits; a missing or broken side takes its default. */
+export function normalizeMinimapSize(raw: unknown): MinimapSettings {
+  const src = isObject(raw) ? raw : {}
+  const { min, max } = MINIMAP_SIZE
+  const side = (value: unknown, key: 'width' | 'height'): number =>
+    Math.round(
+      Math.min(
+        Math.max(isFiniteNumber(value) ? value : MINIMAP_SIZE.default[key], min[key]),
+        max[key]
+      )
+    )
+  return { width: side(src.width, 'width'), height: side(src.height, 'height') }
+}
+
 function normalizeLayout(raw: unknown): LayoutSettings {
   const src = isObject(raw) ? raw : {}
   return {
     sidebar: normalizePanel(src.sidebar, SIDEBAR_WIDTH),
-    inspector: normalizePanel(src.inspector, INSPECTOR_WIDTH)
+    inspector: normalizePanel(src.inspector, INSPECTOR_WIDTH),
+    minimap: normalizeMinimapSize(src.minimap)
   }
 }
 

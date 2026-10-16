@@ -9,6 +9,20 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings([])).toEqual(DEFAULT_SETTINGS)
   })
 
+  it('keeps the minimap size within its limits, side by side', () => {
+    const layout = (minimap: unknown): unknown => normalizeSettings({ layout: { minimap } }).layout
+    expect(layout({ width: 240.6, height: 160 })).toMatchObject({
+      minimap: { width: 241, height: 160 }
+    })
+    expect(layout({ width: 9999, height: 'tall' })).toMatchObject({
+      minimap: { width: 480, height: 80 }
+    })
+    expect(layout({ width: 10, height: 1000 })).toMatchObject({
+      minimap: { width: 120, height: 320 }
+    })
+    expect(layout(null)).toMatchObject({ minimap: { width: 120, height: 80 } })
+  })
+
   it('keeps valid values and replaces invalid ones field by field', () => {
     const settings = normalizeSettings({
       appearance: { theme: 'light', accent: '#22c55e', nodeStyle: 'neon', uiZoom: 'big' },
@@ -28,7 +42,8 @@ describe('normalizeSettings', () => {
     })
     expect(settings.layout).toEqual({
       sidebar: { visible: false, width: 420 },
-      inspector: { visible: true, width: 220 }
+      inspector: { visible: true, width: 220 },
+      minimap: { width: 120, height: 80 }
     })
     expect(settings.window).toEqual({
       bounds: { x: 10, y: 20, width: 800, height: 600 },

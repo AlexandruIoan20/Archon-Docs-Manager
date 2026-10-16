@@ -1,6 +1,6 @@
 // Pure data: shared by the renderer and the main process.
 import type { AccentColor, AppSettings } from '@/core/types/settings.types'
-import { INSPECTOR_WIDTH, SIDEBAR_WIDTH } from './layout.constants'
+import { INSPECTOR_WIDTH, MINIMAP_SIZE, SIDEBAR_WIDTH } from './layout.constants'
 
 export const APP_NAME = 'Archon Docs Studio'
 
@@ -41,7 +41,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   layout: {
     sidebar: { visible: true, width: SIDEBAR_WIDTH.default },
-    inspector: { visible: true, width: INSPECTOR_WIDTH.default }
+    inspector: { visible: true, width: INSPECTOR_WIDTH.default },
+    minimap: { ...MINIMAP_SIZE.default }
   },
   window: { bounds: null, maximized: false },
   recentWorkspaces: [],

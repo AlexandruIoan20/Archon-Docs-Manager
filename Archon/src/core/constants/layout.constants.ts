@@ -19,6 +19,20 @@ export interface PanelWidthLimits {
 export const SIDEBAR_WIDTH: PanelWidthLimits = { default: 260, min: 200, max: 420 }
 export const INSPECTOR_WIDTH: PanelWidthLimits = { default: 240, min: 220, max: 380 }
 
+/**
+ * The diagram minimap (bottom right of the canvas): resizable from its free
+ * corner between `min` and `max`, and never over `maxCanvasShare` of the canvas.
+ */
+export const MINIMAP_SIZE = {
+  default: { width: 120, height: 80 },
+  min: { width: 120, height: 80 },
+  max: { width: 480, height: 320 },
+  maxCanvasShare: 0.4
+} as const
+
+/** Keyboard resize steps for the minimap handle (Shift: the larger one). */
+export const MINIMAP_RESIZE_STEP = { small: 8, large: 32 } as const
+
 /** The inspector docks only if the main area keeps at least this much. */
 export const MAIN_MIN_WITH_INSPECTOR = 600
 /** The sidebar docks only if the main area keeps at least this much. */

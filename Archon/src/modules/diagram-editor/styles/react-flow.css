@@ -60,3 +60,61 @@
 .ar-flow .react-flow__attribution a {
   color: var(--text3);
 }
+
+/* Minimap resizing (plan 23): a frame over the minimap, same corner and size,
+   that only takes the pointer at its top-left grip. */
+.ar-flow .ar-minimap--resizing {
+  border-color: var(--accent-border);
+}
+
+.ar-flow .ar-minimap-frame {
+  margin: 16px;
+  pointer-events: none;
+}
+
+.ar-minimap-handle {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  display: flex;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-xs);
+  color: var(--text3);
+  cursor: nwse-resize;
+  opacity: 0;
+  pointer-events: all;
+  transition: opacity 120ms;
+}
+
+.ar-minimap-handle path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1;
+}
+
+.ar-flow:has(.ar-minimap:hover) .ar-minimap-handle,
+.ar-minimap-handle:hover,
+.ar-minimap-handle:focus-visible,
+.ar-minimap-frame--resizing .ar-minimap-handle {
+  opacity: 1;
+}
+
+.ar-minimap-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ar-minimap-size {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
