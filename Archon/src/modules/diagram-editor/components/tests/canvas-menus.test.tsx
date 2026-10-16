@@ -80,12 +80,26 @@ describe('canvas context menus and the node clipboard', () => {
     expect(store.getState().nodes[0]?.type).toBe('trigger')
   })
 
+  it('fits a node to its text from its Size submenu', async () => {
+    const store = await renderDiagram()
+    fireEvent.contextMenu(screen.getByTestId('rf__node-N1'), { clientX: 50, clientY: 50 })
+    const menu = screen.getByRole('menu', { name: 'Node N1' })
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Size' }))
+    const submenu = screen.getByRole('menu', { name: 'Size' })
+    fireEvent.click(within(submenu).getByRole('menuitem', { name: /^Shrink to fit/ }))
+    // „Alert” is short: the node narrows; N2, not selected, keeps its size.
+    expect(store.getState().nodes[0]!.width).toBeLessThan(176)
+    expect(store.getState().nodes[1]).toMatchObject({ width: 176 })
+    expect(useUiStore.getState().toast?.message).toMatch(/^Shapes fitted to their text/)
+  })
+
   it('offers no type change on a sequence separator', async () => {
     window.archon!.fs.readDiagram = vi.fn().mockResolvedValue(ok(SEQUENCE))
     await renderDiagram(4)
     fireEvent.contextMenu(screen.getByTestId('rf__node-N3'), { clientX: 50, clientY: 50 })
     const menu = screen.getByRole('menu', { name: 'Node N3' })
     expect(within(menu).queryByRole('menuitem', { name: 'Change type' })).toBeNull()
+    expect(within(menu).queryByRole('menuitem', { name: 'Size' })).toBeNull()
     expect(within(menu).getByRole('menuitem', { name: /^Duplicate/ })).toBeInTheDocument()
   })
 

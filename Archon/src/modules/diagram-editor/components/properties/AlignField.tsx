@@ -1,11 +1,11 @@
 import { useId } from 'react'
 import { IconButton } from '@/shared/components/ui'
-import { ALIGN_COMMANDS, DISTRIBUTE_COMMANDS } from '../../constants/layout-commands'
+import { ALIGN_COMMANDS, DISTRIBUTE_COMMANDS, SIZE_COMMANDS } from '../../constants/layout-commands'
 import { useLayoutCommands } from '../../hooks/useLayoutCommands'
 import { useDiagramStoreApi } from '../../store/DiagramStoreProvider'
 import { Field } from './Field'
 
-/** Align two or more selected nodes; distribute three or more. */
+/** Align two or more selected nodes; distribute three or more; size them to their text. */
 export function AlignField({ nodeCount }: { nodeCount: number }): React.JSX.Element {
   const labelId = useId()
   const layout = useLayoutCommands(useDiagramStoreApi())
@@ -31,6 +31,16 @@ export function AlignField({ nodeCount }: { nodeCount: number }): React.JSX.Elem
             shortcut={command.shortcut}
             disabled={nodeCount < 3}
             onClick={() => layout.distribute(command.value)}
+          />
+        ))}
+        <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+        {SIZE_COMMANDS.map((command) => (
+          <IconButton
+            key={command.value}
+            icon={command.icon}
+            label={command.label}
+            shortcut={command.shortcut}
+            onClick={() => layout.size(command.value)}
           />
         ))}
       </div>

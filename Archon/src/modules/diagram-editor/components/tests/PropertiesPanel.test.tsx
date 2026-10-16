@@ -179,4 +179,16 @@ describe('PropertiesPanel', () => {
     fireEvent.click(within(panel()).getByRole('button', { name: 'Delete 2 nodes' }))
     expect(store.getState().nodes).toHaveLength(0)
   })
+
+  it('sizes the selected nodes to the largest text from the panel', async () => {
+    const store = await renderPanel()
+    select(store, ['N1', 'N2'])
+    const before = steps(store)
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Shrink to largest' }))
+    const [first, second] = [node(store, 'N1')!, node(store, 'N2')!]
+    expect(first.width).toBe(second.width)
+    expect(first.height).toBe(second.height)
+    expect(steps(store)).toBe(before + 1)
+    expect(useUiStore.getState().toast?.message).toMatch(/^Shapes sized to the largest text/)
+  })
 })

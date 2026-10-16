@@ -1,7 +1,13 @@
 import type { DiagramNodeType } from '@/core/types'
 import type { ShortcutId } from '@/core/constants/shortcuts'
 import type { ContextMenuEntry } from '@/shared/components/ui'
-import { ALIGN_COMMANDS, ARRANGE_COMMANDS, type LayoutCommand } from '../constants/layout-commands'
+import {
+  ALIGN_COMMANDS,
+  ARRANGE_COMMANDS,
+  SIZE_COMMANDS,
+  type LayoutCommand,
+  type SizeMode
+} from '../constants/layout-commands'
 import { isC4, isSequenceSeparator, NODE_KINDS } from '../constants/node-kinds'
 import { C4_KINDS, PLACEABLE_KINDS, type PlaceableKind } from '../constants/tools'
 import type { AlignMode } from './align'
@@ -36,13 +42,15 @@ export interface CanvasMenuActions {
   addNode: (type: DiagramNodeType) => void
   paste: () => void
   arrange: (direction: LayoutDirection) => void
+  /** Shrink to fit / to largest, on the whole diagram (or the selection). */
+  size: (mode: SizeMode) => void
   fitView: () => void
   resetZoom: () => void
   /** A registry shortcut as shown (`⌘V`, `Ctrl+V`). */
   keys: (id: ShortcutId) => string
 }
 
-/** Right click on the empty canvas: add a node there, paste, arrange, fit, reset zoom. */
+/** Right click on the empty canvas: add a node there, paste, arrange, size, fit, reset zoom. */
 export function canvasMenuItems(actions: CanvasMenuActions): ContextMenuEntry[] {
   return [
     ...actions.kinds.map((type): ContextMenuEntry => ({
@@ -54,6 +62,7 @@ export function canvasMenuItems(actions: CanvasMenuActions): ContextMenuEntry[] 
     { label: 'Paste', suffix: actions.keys('diagram.paste'), onSelect: actions.paste },
     { type: 'separator' },
     commandMenu('Arrange', 'hierarchy', ARRANGE_COMMANDS, actions.arrange, actions.keys),
+    commandMenu('Size', 'shrink', SIZE_COMMANDS, actions.size, actions.keys),
     { label: 'Fit view', onSelect: actions.fitView },
     { label: 'Reset zoom', onSelect: actions.resetZoom }
   ]
@@ -66,6 +75,8 @@ export interface NodeMenuActions {
   changeType: (id: string, type: DiagramNodeType) => void
   /** Offered when two or more nodes are selected. */
   align?: (mode: AlignMode) => void
+  /** Shrink to fit / to largest, on the selection. */
+  size: (mode: SizeMode) => void
   remove: () => void
   keys: (id: ShortcutId) => string
 }
@@ -81,7 +92,11 @@ function convertibleTypes(type: DiagramNodeType | undefined): readonly DiagramNo
   return isC4(type) ? C4_TYPES : NODE_TYPES
 }
 
-/** Right click on a node: duplicate, copy, copy id, change type ▸, align ▸, delete. */
+/** Nodes sized by their layout, not their text: no Size ▸ for them. */
+const sizedByText = (type: DiagramNodeType | undefined): boolean =>
+  type !== 'c4-boundary' && !isSequenceSeparator(type)
+
+/** Right click on a node: duplicate, copy, copy id, change type ▸, align ▸, size ▸, delete. */
 export function nodeMenuItems(node: FlowNode, actions: NodeMenuActions): ContextMenuEntry[] {
   const types = convertibleTypes(node.type)
   const changeType: ContextMenuEntry[] =
@@ -106,6 +121,9 @@ export function nodeMenuItems(node: FlowNode, actions: NodeMenuActions): Context
     ...changeType,
     ...(actions.align
       ? [commandMenu('Align', 'alignLeft', ALIGN_COMMANDS, actions.align, actions.keys)]
+      : []),
+    ...(sizedByText(node.type)
+      ? [commandMenu('Size', 'shrink', SIZE_COMMANDS, actions.size, actions.keys)]
       : []),
     { type: 'separator' },
     {

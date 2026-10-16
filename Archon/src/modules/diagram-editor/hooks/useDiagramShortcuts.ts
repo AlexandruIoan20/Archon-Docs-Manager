@@ -1,7 +1,12 @@
 import type { ShortcutId } from '@/core/constants/shortcuts'
 import { useUiStore } from '@/store'
 import { useShortcuts, type KeyHandler } from '@/shared/hooks/useKeyboard'
-import { ALIGN_COMMANDS, ARRANGE_COMMANDS, DISTRIBUTE_COMMANDS } from '../constants/layout-commands'
+import {
+  ALIGN_COMMANDS,
+  ARRANGE_COMMANDS,
+  DISTRIBUTE_COMMANDS,
+  SIZE_COMMANDS
+} from '../constants/layout-commands'
 import { TOOLS } from '../constants/tools'
 import type { DiagramStoreApi } from '../store/diagram.store'
 import { useDeleteSelection } from './useDeleteSelection'
@@ -42,6 +47,9 @@ export function useDiagramShortcuts(store: DiagramStoreApi | null): void {
   }
   for (const { shortcut, value } of ARRANGE_COMMANDS) {
     if (shortcut) handlers[shortcut] = () => layout.arrange(value)
+  }
+  for (const { shortcut, value } of SIZE_COMMANDS) {
+    if (shortcut) handlers[shortcut] = () => layout.size(value)
   }
 
   useShortcuts(handlers, { enabled: store !== null })
