@@ -12,3 +12,5 @@ export const documentEditorContribution: EditorContribution = {
   Inspector: DocumentInspector,
   StatusItems: DocumentStatusItems
 }
+
+export { documentToHtml, DOCUMENT_PROSE_CSS } from './utils/document-html'

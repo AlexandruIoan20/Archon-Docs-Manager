@@ -27,6 +27,7 @@ const queryRow = (name: string): HTMLElement | null => screen.queryByRole('treei
 describe('WorkspaceSidebar', () => {
   let mock: ArchonApiMock
   const onToggleInspector = vi.fn()
+  const onExportHtml = vi.fn()
 
   beforeEach(async () => {
     useUiStore.setState(initial.ui, true)
@@ -37,7 +38,11 @@ describe('WorkspaceSidebar', () => {
     window.archon = mock.api
     render(
       <>
-        <WorkspaceSidebar onToggleInspector={onToggleInspector} onNewDiagram={vi.fn()} />
+        <WorkspaceSidebar
+          onToggleInspector={onToggleInspector}
+          onNewDiagram={vi.fn()}
+          onExportHtml={onExportHtml}
+        />
         <ModalHost modals={{ 'confirm-delete': ConfirmDeleteModal }} />
       </>,
       { wrapper: queryWrapper() }
@@ -48,6 +53,7 @@ describe('WorkspaceSidebar', () => {
   afterEach(() => {
     delete window.archon
     onToggleInspector.mockReset()
+    onExportHtml.mockReset()
   })
 
   it('shows the workspace name and top-level entries with recursive counts', () => {
@@ -222,6 +228,7 @@ describe('WorkspaceSidebar', () => {
         'RenameF2',
         'Reveal in file manager',
         'Copy relative path',
+        'Export folder as HTML…',
         'DeleteDel'
       ])
       fireEvent.click(within(menu).getByRole('menuitem', { name: /New document/ }))
@@ -252,6 +259,15 @@ describe('WorkspaceSidebar', () => {
 
       fireEvent.click(within(menuFor('Runbooks')).getByRole('menuitem', { name: /Reveal/ }))
       expect(mock.api.workspace.reveal).toHaveBeenCalledWith('Runbooks')
+    })
+
+    it('exports a folder as HTML, and offers it on folders only', () => {
+      fireEvent.click(
+        within(menuFor('Runbooks')).getByRole('menuitem', { name: 'Export folder as HTML…' })
+      )
+      expect(onExportHtml).toHaveBeenCalledWith('Runbooks')
+      const fileMenu = menuFor('incident-policy')
+      expect(within(fileMenu).queryByRole('menuitem', { name: /Export/ })).not.toBeInTheDocument()
     })
 
     it('opens a file from its menu and closes with Escape', () => {

@@ -1,8 +1,10 @@
 # 24 — Export HTML al workspace-ului (viewer interactiv)
 
 ## Scop
+
 Un workspace întreg, sau un singur folder din el, se exportă ca **un singur fișier `.html` autonom**.
 Oricine îl deschide în browser, fără Archon, fără server și fără internet, poate:
+
 - naviga prin arborele de foldere, la fel ca în sidebar;
 - vedea fiecare diagramă, cu zoom și pan;
 - da click pe un nod ca să-i citească **descrierea, tag-urile și legăturile** (ce intră în nod, ce iese, cu etichetele muchiilor). Aici e „sensul” diagramei, pe care PNG-ul și PDF-ul îl pierd;
@@ -10,6 +12,7 @@ Oricine îl deschide în browser, fără Archon, fără server și fără intern
 - căuta după numele fișierelor și ale nodurilor.
 
 ## Referință design
+
 Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono), fără chrome-ul de editare.
 
 - **Header 48px:** numele workspace-ului (Inter 13 600), urmat de calea curentă (mono 11, `--text3`, trunchiată la mijloc).
@@ -33,6 +36,7 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
 - **Temă:** tema activă în aplicație la momentul exportului (vezi Decizia 6).
 
 ## Situația actuală (relevant)
+
 - **Export pe diagramă** (plan 19): `export-canvas.ts` folosește `html-to-image` pe `.react-flow__viewport` al **tab-ului deschis** (`findViewport(tabId)`).
   O diagramă care nu e deschisă într-un tab nu are DOM, deci nu se poate exporta cu codul actual.
 - **Mermaid:** `mermaidToSvg(source)` nu are nevoie de tab. Se poate folosi direct.
@@ -45,6 +49,7 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
 - **Meniuri:** contextual pe arbore în `workspace/utils/tree-menu-items.ts`; meniul workspace-ului în `WorkspaceHeader.tsx`.
 
 ## Decizii
+
 1. **Un singur fișier, nu un folder.** HTML, CSS, JS, SVG-uri, fonturi și date sunt toate în fișier. Se trimite ușor pe mail sau pe chat.
    Un site static cu mai multe pagini e în afara scopului; generatorul se poate extinde ulterior.
 2. **Modul nou `src/modules/html-export/`**, care nu importă alte module.
@@ -86,16 +91,20 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
     Renderer-ul nu alege calea. `MAX_EXPORT_BYTES` (200 MB) rămâne limita.
 
 ## Dependențe
+
 - Planurile 09 (fișiere), 12 (TipTap), 18 (Mermaid), 19 (export).
 - npm: niciuna nouă (`html-to-image`, `@fontsource/*` și `@tiptap/core` există deja).
 
 ## Fișiere
+
 **Core și main**
+
 - `src/core/types/html-export.types.ts` (nou): `RenderedDiagram`, `NodeHotspot`, `HtmlExportRenderers`, `HtmlExportScope` (`{ folderRel: string }`, unde `''` e tot workspace-ul).
 - `src/core/types/export.types.ts` (modificat): `ExportExtension` include `'html'`. Canalul `export:save` rămâne neschimbat.
 - `electron/modules/export/save-file.ts` (modificat): `html` în `EXPORT_EXTENSIONS` și `FILTERS` (`{ name: 'HTML page', extensions: ['html'] }`). Test.
 
 **`diagram-editor`** (exportă rendererul, nu știe de HTML)
+
 - `export/offscreen-host.ts` (nou): creează și curăță host-ul offscreen; `withOffscreenRoot(render, capture)`.
 - `export/ReadOnlyCanvas.tsx` (nou): `ReactFlow` read-only, aceleași `nodeTypes`, `edgeTypes` și stiluri; semnalează când nodurile sunt măsurate.
 - `export/render-for-export.ts` (nou): `renderDiagramForExport(file)`:
@@ -107,10 +116,12 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
 - `index.ts` (modificat): `export { renderDiagramForExport }`.
 
 **`document-editor`**
+
 - `utils/document-html.ts` (nou): `documentToHtml(file)` = `generateHTML(content, DOCUMENT_EXTENSIONS)` + filtrarea link-urilor.
 - `index.ts` (modificat): `export { documentToHtml }`.
 
 **`html-export`** (modul nou)
+
 - `index.ts`: `useHtmlExport`, `HtmlExportProvider`.
 - `HtmlExportProvider.tsx`: contextul prin care `App.tsx` dă rendererele.
 - `collect/collect-files.ts`: parcurge `FolderEntry` din scope, citește fiecare fișier prin IPC, apelează rendererele **secvențial** și raportează progresul (`onProgress(done, total)`). Erorile devin intrări `{ status: 'failed', message }`.
@@ -131,12 +142,14 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
   toast de start → colectare (toast cu progres „Exporting 3 / 12…”) → `buildHtml` → `ipcClient.export.save({ extension: 'html', … })` → toast de final. Anularea dialogului închide toast-ul.
 
 **Compoziția și meniurile**
+
 - `src/App.tsx` (modificat): `HtmlExportProvider` cu `{ diagram: renderDiagramForExport, document: documentToHtml }`.
 - `src/modules/workspace/utils/tree-menu-items.ts` (modificat): pe foldere, „Export folder as HTML…”.
   Acțiunea vine prin `actions.exportHtml(folder)`, injectată din `App.tsx`, ca workspace-ul să nu importe `html-export`.
 - `src/modules/workspace/components/WorkspaceHeader.tsx` (modificat): în meniul workspace-ului, „Export workspace as HTML…”.
 
 ## Pași
+
 1. **Spike: host-ul offscreen.** `renderDiagramForExport` pe o diagramă canvas care nu e deschisă.
    Se verifică: SVG-ul e identic vizual cu exportul SVG din plan 19; `skipFonts` nu strică textul când fontul e în pagină; timpul pe diagramă (țintă: < 500 ms pentru 50 de noduri).
    Dacă `useNodesInitialized` nu e suficient (de exemplu nodurile C4 cu dimensiuni calculate), se adaugă așteptarea pentru `document.fonts.ready`.
@@ -157,6 +170,7 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
 10. Actualizarea `ARCHITECTURE.md` (modulul nou, fișierele noi din `diagram-editor` și `document-editor`).
 
 ## Criterii de acceptare
+
 - „Export workspace as HTML…” și „Export folder as HTML…” produc un singur fișier `.html`, salvat prin dialogul nativ.
 - Fișierul se deschide offline, în orice browser modern, și nu face nicio cerere în rețea.
 - Arborele din viewer are aceeași structură ca sidebar-ul pentru scope-ul ales.
@@ -169,12 +183,33 @@ Viewer-ul reia limbajul vizual al aplicației (tokenuri, Inter, JetBrains Mono),
 - `npm run typecheck && npm run lint && npm test && npx electron-vite build` trec.
 
 ## Commit
+
 `feat(html-export): self-contained html viewer for the workspace`
 
 ## În afara scopului
+
 - Toggle light/dark în viewer (ar dubla desenarea diagramelor).
 - Legături între diagrame (un nod care deschide altă diagramă, drill-down C4).
 - Site static cu mai multe fișiere, PDF „carte”, export Markdown.
 - Includerea diagramelor în documente (planul „diagrame în documente”, separat).
 - Actualizarea automată a fișierului exportat când se schimbă workspace-ul.
 - Diagramele Mermaid cu panou de nod.
+
+## Note de implementare (abateri față de plan)
+- **Host-ul offscreen e un portal în arborele aplicației**, nu un `createRoot` separat (`ExportRenderHost`, montat în `App.tsx`).
+  Nodurile citesc setările prin React Query; într-un root separat n-ar fi avut providerii aplicației.
+- **Măsurarea nodurilor e sincronă.** React Flow își măsoară nodurile pe un `ResizeObserver`, iar acesta, ca și `requestAnimationFrame`, nu rulează cât fereastra e ascunsă sau minimizată.
+  Primul test a arătat exact asta: fără cadre, muchiile nu apăreau și exportul expira.
+  `useCaptureWhenReady` apelează `updateNodeInternals` din store-ul React Flow pe toate nodurile din DOM și așteaptă cu `MessageChannel` (nethrottled), nu cu cadre.
+  Verificat cu fereastra minimizată: ~80 ms pe diagramă, toate muchiile prezente.
+- **Bug existent reparat (plan 19):** `html-to-image` clonează `<svg>` fără stiluri, deci liniile muchiilor ieșeau fără `stroke` și în exportul PNG/SVG.
+  `svg-styles.ts` scrie stilurile calculate pe formele SVG pe durata capturii și le restaurează exact după. Exportul pe diagramă beneficiază de aceeași reparație.
+- **SVG-urile se comprimă** (gzip + base64), iar viewer-ul le decomprimă cu `DecompressionStream` la deschidere.
+  O captură repetă stilul calculat complet al fiecărui element: „Phishing triage” are 579 KB brut și 28 KB comprimat.
+  Necesită Chrome 80+, Firefox 113+, Safari 16.4+.
+- **Fără `HtmlExportProvider`:** `App.tsx` dă rendererele direct lui `useHtmlExport`. `WorkspaceSidebar` primește `onExportHtml` (meniul folderului și meniul workspace-ului), deci `workspace` nu importă `html-export`.
+- **`HtmlExportRenderers.documentCss`:** tipografia `.doc-prose` vine tot din `document-editor`, ca documentele să arate ca în aplicație.
+- **Link-urile nesigure devin text**, nu link-uri fără `href`.
+- **Căutarea** acoperă și textul documentelor, nu doar titlurile și nodurile.
+- **`file://`:** unde browserul refuză `history.replaceState`, selecția merge mai departe, doar fără nod în adresă.
+- **Măsurători** pe un workspace de test (3 diagrame canvas/Mermaid, una goală, una coruptă, un document): exportul complet durează ~250 ms, iar pagina are ~190 KB.

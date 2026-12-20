@@ -45,5 +45,13 @@ export default defineConfig(
       ]
     }
   },
+  {
+    // The exported page's own script (plan 24): plain browser JavaScript, shipped as
+    // text without a build step, so there are no types to declare.
+    files: ['src/modules/html-export/viewer/**/*.js'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
+  },
   eslintConfigPrettier
 )

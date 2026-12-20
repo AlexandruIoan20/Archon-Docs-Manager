@@ -11,6 +11,8 @@ export interface TreeMenuActions {
   rename: (row: TreeRow) => void
   reveal: (row: TreeRow) => void
   copyPath: (row: TreeRow) => void
+  /** The folder as an HTML viewer (plan 24). */
+  exportHtml: (folder: string) => void
   remove: (row: TreeRow) => void
   /** A registry shortcut as shown. */
   keys: (id: ShortcutId) => string
@@ -39,6 +41,9 @@ export function treeMenuItems(row: TreeRow, actions: TreeMenuActions): ContextMe
     { label: 'Rename', suffix: actions.keys('tree.rename'), onSelect: () => actions.rename(row) },
     { label: 'Reveal in file manager', onSelect: () => actions.reveal(row) },
     { label: 'Copy relative path', onSelect: () => actions.copyPath(row) },
+    ...(row.type === 'folder'
+      ? [{ label: 'Export folder as HTML…', onSelect: () => actions.exportHtml(folder) }]
+      : []),
     { type: 'separator' },
     {
       label: 'Delete',

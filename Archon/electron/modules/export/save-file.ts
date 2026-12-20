@@ -3,13 +3,14 @@ import { basename, dirname, join } from 'path'
 import type { ExportExtension, ExportSaveResult } from '@/core/types'
 import { AppError } from '../errors'
 
-export const EXPORT_EXTENSIONS: readonly ExportExtension[] = ['png', 'svg', 'pdf', 'xmi']
+export const EXPORT_EXTENSIONS: readonly ExportExtension[] = ['png', 'svg', 'pdf', 'xmi', 'html']
 
 const FILTERS: Record<ExportExtension, { name: string; extensions: string[] }> = {
   png: { name: 'PNG image', extensions: ['png'] },
   svg: { name: 'SVG image', extensions: ['svg'] },
   pdf: { name: 'PDF document', extensions: ['pdf'] },
-  xmi: { name: 'UML XMI', extensions: ['xmi'] }
+  xmi: { name: 'UML XMI', extensions: ['xmi'] },
+  html: { name: 'HTML page', extensions: ['html'] }
 }
 
 /** An export larger than this is a bug, not a diagram. */

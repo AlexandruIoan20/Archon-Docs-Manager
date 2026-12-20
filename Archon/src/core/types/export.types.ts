@@ -1,11 +1,14 @@
-/** The files a diagram exports to (plan 19). */
-export type ExportExtension = 'png' | 'svg' | 'pdf' | 'xmi'
+/** The files an export writes: a diagram (plan 19) or the workspace viewer (plan 24). */
+export type ExportExtension = 'png' | 'svg' | 'pdf' | 'xmi' | 'html'
+
+/** What the Export menu of one diagram offers. */
+export type DiagramExportExtension = Exclude<ExportExtension, 'html'>
 
 export interface ExportSaveRequest {
   /** File name without extension, e.g. the diagram title. */
   defaultName: string
   extension: Exclude<ExportExtension, 'pdf'>
-  /** Bytes for PNG, text for SVG and XMI. */
+  /** Bytes for PNG, text for SVG, XMI and HTML. */
   data: Uint8Array | string
 }
 
