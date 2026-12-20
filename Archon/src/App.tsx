@@ -4,6 +4,7 @@ import {
   EditorContributionsProvider,
   useEditorContribution
 } from '@/core/editor/EditorContributionsProvider'
+import { ipcClient } from '@/core/ipc/ipc-client'
 import { openSearchPalette, useUiStore } from '@/store'
 import { AppShell } from '@/shared/components/layout/AppShell'
 import { InspectorPanel } from '@/shared/components/layout/InspectorPanel'
@@ -102,7 +103,8 @@ function Workbench(): React.JSX.Element {
     'search.open': () => {
       if (workspace.current) openSearchPalette()
     },
-    'shortcuts.help': () => openModal('shortcuts-help')
+    'shortcuts.help': () => openModal('shortcuts-help'),
+    'window.fullscreen': () => void ipcClient.window.toggleFullScreen()
   })
 
   return (

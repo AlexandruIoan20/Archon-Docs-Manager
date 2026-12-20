@@ -18,6 +18,7 @@ function invoke<C extends IpcChannel>(channel: C, ...args: IpcArgs<C>): Promise<
 // is the runtime guard, since page code can pass any string at runtime.
 const SUBSCRIBABLE_EVENTS: Record<IpcEvent, true> = {
   'window:maximized-changed': true,
+  'window:fullscreen-changed': true,
   'system:theme-changed': true,
   'workspace:tree-changed': true,
   'index:progress': true,
@@ -53,6 +54,8 @@ const api: ArchonApi = {
     toggleMaximize: () => invoke('window:toggle-maximize'),
     close: () => invoke('window:close'),
     isMaximized: () => invoke('window:is-maximized'),
+    toggleFullScreen: () => invoke('window:toggle-fullscreen'),
+    isFullScreen: () => invoke('window:is-fullscreen'),
     setTitleBarColors: (colors) => invoke('window:set-titlebar-colors', colors),
     setZoom: (factor) => invoke('window:set-zoom', factor)
   },

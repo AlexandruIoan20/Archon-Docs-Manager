@@ -26,6 +26,8 @@ export interface ArchonApi {
     toggleMaximize: () => Promise<void>
     close: () => Promise<void>
     isMaximized: () => Promise<boolean>
+    toggleFullScreen: () => Promise<void>
+    isFullScreen: () => Promise<boolean>
     setTitleBarColors: (colors: TitleBarColors) => Promise<void>
     setZoom: (factor: number) => Promise<void>
   }

@@ -180,5 +180,18 @@ describe('App', () => {
     }
     expect(within(help).getByText('Search the workspace')).toBeInTheDocument()
     expect(within(help).getAllByText('Ctrl+Shift+Z').length).toBeGreaterThan(0)
+    expect(within(help).getByText('Toggle full screen')).toBeInTheDocument()
+    expect(within(help).getByText('F11')).toBeInTheDocument()
+  })
+
+  it('toggles full screen with F11, also while typing', async () => {
+    const mock = await renderShell()
+    act(() => void fireEvent.keyDown(window, { key: 'F11', code: 'F11' }))
+    expect(mock.api.window.toggleFullScreen).toHaveBeenCalledOnce()
+
+    act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }))
+    const field = await screen.findByRole('combobox')
+    act(() => void fireEvent.keyDown(field, { key: 'F11', code: 'F11' }))
+    expect(mock.api.window.toggleFullScreen).toHaveBeenCalledTimes(2)
   })
 })
