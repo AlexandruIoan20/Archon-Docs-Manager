@@ -2,7 +2,9 @@ import { memo } from 'react'
 import type { NodeProps } from '@xyflow/react'
 import { cn } from '@/shared/utils/cn'
 import { NODE_KINDS } from '../../constants/node-kinds'
+import { WRAP_CHARS } from '../../constants/node-metrics'
 import type { FlowNode } from '../../utils/graph-mapping'
+import { wrapped } from '../../utils/text-metrics'
 import { NodeHandles } from './NodeHandles'
 import { NodeResizeChrome } from './NodeResizeChrome'
 import { shapeStyle } from './shape-style'
@@ -23,7 +25,9 @@ function ShapeNodeComponent({ type, data, selected }: NodeProps<FlowNode>): Reac
           text && 'ar-shape--text'
         )}
       >
-        {data.label && <span className="ar-shape-label">{data.label}</span>}
+        {data.label && (
+          <span className="ar-shape-label">{wrapped(data.label, WRAP_CHARS.shape)}</span>
+        )}
       </div>
       {!text && <NodeHandles />}
     </>

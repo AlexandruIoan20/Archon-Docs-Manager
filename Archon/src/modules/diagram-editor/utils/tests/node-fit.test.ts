@@ -18,13 +18,19 @@ const node = (type: DiagramNodeType, data: Partial<FlowNodeData> = {}): FlowNode
 const fit = (n: FlowNode): Size => boxFor(n, contentSize(n, measure)!)
 
 describe('fitting nodes to their text', () => {
-  it('widens a SOAR node for a long title, by icon, gap and padding', () => {
-    const action = node('action', { label: 'Isolate the compromised endpoint' }) // 32 chars
-    expect(contentSize(action, measure)).toEqual({ width: 224, height: 13 * 1.3 })
+  it('widens a SOAR node for its title, by icon, gap and padding', () => {
+    const action = node('action', { label: 'Isolate the endpoint' }) // 20 chars
+    expect(contentSize(action, measure)).toEqual({ width: 140, height: 13 * 1.3 })
     expect(fit(action)).toEqual({
-      width: Math.ceil(12 * 2 + 28 + 10 + 224 + 3),
+      width: Math.ceil(12 * 2 + 28 + 10 + 140 + 3),
       height: Math.ceil(28 + 2 * FIT_PADDING.y + 3)
     })
+  })
+
+  it('breaks a long title after 24 characters instead of widening further', () => {
+    // 'Isolate the compromised' (23 chars) over 'endpoint'.
+    const action = node('action', { label: 'Isolate the compromised endpoint' })
+    expect(contentSize(action, measure)).toEqual({ width: 23 * 7, height: 2 * 13 * 1.3 })
   })
 
   it('lets the subtitle set the width when it is the longer line', () => {
@@ -42,20 +48,21 @@ describe('fitting nodes to their text', () => {
   })
 
   it('makes the diamond about twice the text box', () => {
-    const decision = node('decision', { label: 'Is the sender known?' }) // 20 chars
+    // 'Is the sender' (13 chars) over 'known?': the diamond breaks after 16.
+    const decision = node('decision', { label: 'Is the sender known?' })
     const content = contentSize(decision, measure)!
     const box = fit(decision)
-    expect(content.width).toBe(140)
-    expect(box.width).toBe(2 * 140 + 2 * 16)
+    expect(content.width).toBe(91)
+    expect(box.width).toBe(2 * 91 + 2 * 16)
     expect(box.height).toBe(Math.ceil(2 * content.height + 2 * FIT_PADDING.y))
   })
 
-  it('wraps a C4 description at its width limit, over more lines', () => {
+  it('breaks a C4 description after 34 characters, over more lines', () => {
     const description = 'Receives alerts from every sensor and opens a case for each one'
     const short = contentSize(node('c4-container', { label: 'Engine' }), measure)!
     const long = contentSize(node('c4-container', { label: 'Engine', description }), measure)!
-    expect(long.width).toBeLessThanOrEqual(260)
-    // 63 chars at 7px = 441px: two lines at 260px.
+    // 'Receives alerts from every sensor' (33 chars) over 'and opens a case for each one'.
+    expect(long.width).toBe(33 * 7)
     expect(long.height).toBeCloseTo(short.height + 2 + 4 + 2 * 11 * 1.35)
   })
 

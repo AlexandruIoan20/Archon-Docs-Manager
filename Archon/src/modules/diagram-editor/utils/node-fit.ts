@@ -4,12 +4,13 @@ import {
   DIAMOND_METRICS,
   SHAPE_METRICS,
   SOAR_METRICS,
+  WRAP_CHARS,
   type FontSpec
 } from '../constants/node-metrics'
 import { c4TypeLine } from '../components/nodes/c4-labels'
 import type { FlowNode } from './graph-mapping'
 import { isFreeForm } from './node-factory'
-import { cssFont, lineHeight, wrapLines, type MeasureText } from './text-metrics'
+import { cssFont, lineHeight, wrapText, type MeasureText } from './text-metrics'
 
 export interface Size {
   width: number
@@ -24,6 +25,13 @@ export const FIT_PADDING = { x: SOAR_METRICS.padX, y: 8 } as const
 
 const widest = (texts: readonly string[], font: FontSpec, measure: MeasureText): number =>
   Math.max(0, ...texts.map((text) => measure(text, cssFont(font))))
+
+/** `text` broken as the node draws it: its lines, how wide and how tall they are. */
+function block(text: string, maxChars: number, font: FontSpec, measure: MeasureText): Size {
+  if (!text) return { width: 0, height: 0 }
+  const lines = wrapText(text, maxChars)
+  return { width: widest(lines, font, measure), height: lines.length * lineHeight(font) }
+}
 
 /**
  * The smallest box the node's text fits in, without the node's own chrome
@@ -41,47 +49,36 @@ export function contentSize(node: FlowNode, measure: MeasureText): Size | null {
       weight: 400,
       lineHeight: SHAPE_METRICS.lineHeight
     }
-    if (!data.label) return { width: 0, height: 0 }
-    const lines = data.label.split('\n')
-    return { width: widest(lines, font, measure), height: lines.length * lineHeight(font) }
+    return block(data.label, WRAP_CHARS.shape, font, measure)
   }
 
   if (isC4(type)) {
-    const { name, type: typeFont, description } = C4_METRICS
-    const label = data.label || kind.label
-    const typeLine = c4TypeLine(type!, data)
-    const descFont = cssFont(description)
-    const words = data.description.split(/\s+/).filter(Boolean)
-    const width = Math.max(
-      widest([label], name, measure),
-      widest([typeLine], typeFont, measure),
-      Math.min(measure(data.description.replace(/\s+/g, ' '), descFont), C4_METRICS.textMax),
-      widest(words, description, measure)
+    const { gap } = C4_METRICS
+    const name = block(data.label || kind.label, WRAP_CHARS.c4Name, C4_METRICS.name, measure)
+    const typeLine = block(c4TypeLine(type!, data), WRAP_CHARS.c4Type, C4_METRICS.type, measure)
+    const description = block(
+      data.description,
+      WRAP_CHARS.c4Description,
+      C4_METRICS.description,
+      measure
     )
-    let height = lineHeight(name) + C4_METRICS.gap + lineHeight(typeFont)
-    if (data.description) {
-      const lines = wrapLines(data.description, width, descFont, measure)
-      height += C4_METRICS.gap + C4_METRICS.descriptionGap + lines.length * lineHeight(description)
-    }
-    return { width, height }
+    let height = name.height + gap + typeLine.height
+    if (data.description) height += gap + C4_METRICS.descriptionGap + description.height
+    return { width: Math.max(name.width, typeLine.width, description.width), height }
   }
 
   const title = data.label || kind.label
   if (kind.shape === 'diamond') {
     const { title: font, iconSize, gap } = DIAMOND_METRICS
-    return {
-      width: Math.max(iconSize, widest([title], font, measure)),
-      height: iconSize + gap + lineHeight(font)
-    }
+    const text = block(title, WRAP_CHARS.diamond, font, measure)
+    return { width: Math.max(iconSize, text.width), height: iconSize + gap + text.height }
   }
 
-  const { title: titleFont, subtitle } = SOAR_METRICS
+  const titleBlock = block(title, WRAP_CHARS.title, SOAR_METRICS.title, measure)
+  const subtitle = block(data.subtitle, WRAP_CHARS.subtitle, SOAR_METRICS.subtitle, measure)
   return {
-    width: Math.max(
-      widest([title], titleFont, measure),
-      widest([data.subtitle], subtitle, measure)
-    ),
-    height: lineHeight(titleFont) + (data.subtitle ? lineHeight(subtitle) : 0)
+    width: Math.max(titleBlock.width, subtitle.width),
+    height: titleBlock.height + subtitle.height
   }
 }
 

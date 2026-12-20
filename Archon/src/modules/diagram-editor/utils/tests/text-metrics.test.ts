@@ -4,10 +4,9 @@ import {
   cssFont,
   lineHeight,
   whenFontsReady,
-  wrapLines
+  wrapped,
+  wrapText
 } from '../text-metrics'
-
-const measure = (text: string): number => text.length * 7
 
 describe('text metrics', () => {
   it('writes node fonts as a CSS shorthand', () => {
@@ -27,13 +26,15 @@ describe('text metrics', () => {
     expect(measurer('Contain host', '26px x')).toBeGreaterThan(once)
   })
 
-  it('wraps at spaces, keeps long words whole and keeps newlines', () => {
-    expect(wrapLines('one two three four', 70, 'f', measure)).toEqual(['one two', 'three four'])
-    expect(wrapLines('incomprehensibility x', 35, 'f', measure)).toEqual([
-      'incomprehensibility',
-      'x'
-    ])
-    expect(wrapLines('a\nb', 500, 'f', measure)).toEqual(['a', 'b'])
+  it('wraps at spaces after a number of characters, cuts long words, keeps newlines', () => {
+    expect(wrapText('one two three four', 9)).toEqual(['one two', 'three', 'four'])
+    expect(wrapText('incomprehensibility x', 8)).toEqual(['incompre', 'hensibil', 'ity x'])
+    expect(wrapText('a\nb', 50)).toEqual(['a', 'b'])
+    expect(wrapText('  spaced   out  ', 50)).toEqual(['spaced out'])
+    expect(wrapText('', 10)).toEqual([''])
+    expect(wrapped('Isolate the compromised endpoint', 24)).toBe(
+      'Isolate the compromised\nendpoint'
+    )
   })
 
   it('runs at once when no fonts are pending', () => {

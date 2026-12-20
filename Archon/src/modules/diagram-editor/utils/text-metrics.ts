@@ -49,28 +49,30 @@ export function whenFontsReady(run: () => void): void {
 }
 
 /**
- * `text` broken into lines no wider than `maxWidth`, at spaces, the way CSS
- * wraps it; a word wider than the line stays whole. Newlines are kept.
+ * `text` broken into lines of at most `maxChars` characters, at spaces; a word
+ * longer than a line is cut. Newlines are kept. Nodes draw their text with
+ * these lines, so diagrams with long and short labels keep a similar width.
  */
-export function wrapLines(
-  text: string,
-  maxWidth: number,
-  font: string,
-  measure: MeasureText
-): string[] {
+export function wrapText(text: string, maxChars: number): string[] {
   const lines: string[] = []
   for (const paragraph of text.split('\n')) {
     let line = ''
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word
-      if (line && measure(next, font) > maxWidth) {
-        lines.push(line)
-        line = word
-      } else {
-        line = next
+      for (let start = 0; start < word.length; start += maxChars) {
+        const piece = word.slice(start, start + maxChars)
+        if (!line) line = piece
+        else if (line.length + 1 + piece.length <= maxChars) line = `${line} ${piece}`
+        else {
+          lines.push(line)
+          line = piece
+        }
       }
     }
     lines.push(line)
   }
   return lines
 }
+
+/** `text` as `wrapText` breaks it, one line under the other (`white-space: pre-line`). */
+export const wrapped = (text: string, maxChars: number): string =>
+  wrapText(text, maxChars).join('\n')

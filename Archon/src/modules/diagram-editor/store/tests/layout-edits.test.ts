@@ -81,8 +81,9 @@ describe('layout edits', () => {
       const before = centre(nodeOf(store, 'N2'))
       expect(store.getState().shrinkToFit(measure)).toBe(2)
       const long = nodeOf(store, 'N2')
-      // 28 chars · 7 = 196 of text, plus 12 + 28 + 10 + 12 of chrome and 3 of outline.
-      expect(long).toMatchObject({ width: 261, height: 47 })
+      // Two lines, „Contain the compromised” (23 chars · 7 = 161) over „host”, plus
+      // 12 + 28 + 10 + 12 of chrome and 3 of outline; 2 · 16.9 tall, 8 + 8 of padding.
+      expect(long).toMatchObject({ width: 226, height: 53 })
       // Positions stay on whole pixels: the centre moves by half a pixel at most.
       expect(Math.abs(centre(long).x - before.x)).toBeLessThanOrEqual(0.5)
       expect(Math.abs(centre(long).y - before.y)).toBeLessThanOrEqual(0.5)
@@ -106,8 +107,8 @@ describe('layout edits', () => {
     it('gives every node the size of the largest text', () => {
       const store = sized()
       expect(store.getState().shrinkToLargest(measure)).toBe(2)
-      expect(nodeOf(store, 'N1')).toMatchObject({ width: 261, height: 47 })
-      expect(nodeOf(store, 'N2')).toMatchObject({ width: 261, height: 47 })
+      expect(nodeOf(store, 'N1')).toMatchObject({ width: 226, height: 53 })
+      expect(nodeOf(store, 'N2')).toMatchObject({ width: 226, height: 53 })
       expect(store.getState().history.past).toHaveLength(1)
     })
 

@@ -14,6 +14,22 @@ export interface FontSpec {
 /** `--font-sans` without its fallbacks: the bundled Inter is what the canvas draws with. */
 export const NODE_FONT_FAMILY = "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
 
+/**
+ * After how many characters each node text breaks onto a new line. Chosen so
+ * a full line of each font is about as wide as the others (~180px), keeping
+ * nodes with long and short labels close in width.
+ */
+export const WRAP_CHARS = {
+  title: 24,
+  subtitle: 30,
+  /** The diamond is small: its title breaks sooner. */
+  diamond: 16,
+  c4Name: 24,
+  c4Type: 34,
+  c4Description: 34,
+  shape: 28
+} as const
+
 /** SOAR rectangles (trigger, action, integration, element). */
 export const SOAR_METRICS = {
   padX: 12,
@@ -39,8 +55,6 @@ export const C4_METRICS = {
   gap: 2,
   border: 1.5,
   descriptionGap: 4,
-  /** A description wraps at this width before it widens the node further. */
-  textMax: 260,
   name: { size: 13, weight: 600, lineHeight: 1.3 },
   type: { size: 10.5, weight: 400, lineHeight: 1.35 },
   description: { size: 11, weight: 400, lineHeight: 1.35 },

@@ -2,8 +2,10 @@ import { memo } from 'react'
 import type { NodeProps } from '@xyflow/react'
 import { cn } from '@/shared/utils/cn'
 import { NODE_KINDS, nodeColor } from '../../constants/node-kinds'
+import { WRAP_CHARS } from '../../constants/node-metrics'
 import { useDiagramStore } from '../../store/DiagramStoreProvider'
 import type { FlowNode } from '../../utils/graph-mapping'
+import { wrapped } from '../../utils/text-metrics'
 import { useDiagramStyle } from '../diagram-style'
 import { c4TypeLine } from './c4-labels'
 import { getNodeSkin } from './node-skin'
@@ -50,9 +52,13 @@ function C4NodeComponent({ id, type, data, selected }: NodeProps<FlowNode>): Rea
           </svg>
         )}
         <div className="ar-node-body ar-c4-body">
-          <span className="ar-c4-name">{data.label || kind.label}</span>
-          <span className="ar-c4-type">{c4TypeLine(type, data)}</span>
-          {data.description && <span className="ar-c4-description">{data.description}</span>}
+          <span className="ar-c4-name">{wrapped(data.label || kind.label, WRAP_CHARS.c4Name)}</span>
+          <span className="ar-c4-type">{wrapped(c4TypeLine(type, data), WRAP_CHARS.c4Type)}</span>
+          {data.description && (
+            <span className="ar-c4-description">
+              {wrapped(data.description, WRAP_CHARS.c4Description)}
+            </span>
+          )}
         </div>
         {kind.shape === 'person' && <span aria-hidden className="ar-c4-head" />}
         <NodeHandles />

@@ -3,8 +3,10 @@ import type { NodeProps } from '@xyflow/react'
 import { Icon } from '@/shared/components/icons'
 import { cn } from '@/shared/utils/cn'
 import { NODE_KINDS, nodeColor, nodeIcon } from '../../constants/node-kinds'
+import { WRAP_CHARS } from '../../constants/node-metrics'
 import { useDiagramStore } from '../../store/DiagramStoreProvider'
 import type { FlowNode } from '../../utils/graph-mapping'
+import { wrapped } from '../../utils/text-metrics'
 import { useDiagramStyle } from '../diagram-style'
 import { getNodeSkin } from './node-skin'
 import { NodeHandles } from './NodeHandles'
@@ -50,8 +52,14 @@ function BaseNodeComponent({ id, type, data, selected }: NodeProps<FlowNode>): R
             <Icon name={icon} size={diamond ? 13 : 15} />
           </span>
           <span className="ar-node-text">
-            <span className="ar-node-title">{data.label || kind.label}</span>
-            {data.subtitle && <span className="ar-node-subtitle">{data.subtitle}</span>}
+            <span className="ar-node-title">
+              {wrapped(data.label || kind.label, diamond ? WRAP_CHARS.diamond : WRAP_CHARS.title)}
+            </span>
+            {data.subtitle && (
+              <span className="ar-node-subtitle">
+                {wrapped(data.subtitle, WRAP_CHARS.subtitle)}
+              </span>
+            )}
           </span>
         </div>
         <NodeHandles />
