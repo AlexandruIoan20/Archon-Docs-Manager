@@ -16,6 +16,8 @@ export type PlaceableKind =
   | 'c4-database'
   | 'c4-component'
   | 'c4-boundary'
+  | 'seq-sync'
+  | 'seq-section'
 
 export interface ToolDef {
   id: DiagramTool
@@ -67,13 +69,22 @@ export const C4_KINDS: readonly PlaceableKind[] = [
   'c4-boundary'
 ]
 
+/** A sequence diagram adds its separators to the SOAR nodes. */
+export const SEQUENCE_KINDS: readonly PlaceableKind[] = [
+  ...PLACEABLE_KINDS,
+  'seq-sync',
+  'seq-section'
+]
+
 /** `undefined` for a graph without metadata (a diagram being loaded). */
 export const isC4Diagram = (type: DiagramType | undefined): boolean =>
   type?.startsWith('c4-') ?? false
 
 /** What Add node offers in a diagram of this type. */
-export const placeableKinds = (type: DiagramType | undefined): readonly PlaceableKind[] =>
-  isC4Diagram(type) ? C4_KINDS : PLACEABLE_KINDS
+export function placeableKinds(type: DiagramType | undefined): readonly PlaceableKind[] {
+  if (isC4Diagram(type)) return C4_KINDS
+  return type === 'sequence' ? SEQUENCE_KINDS : PLACEABLE_KINDS
+}
 
 /** What Add node places before another kind is picked. */
 export const defaultNodeKind = (type: DiagramType | undefined): PlaceableKind =>

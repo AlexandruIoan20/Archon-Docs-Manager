@@ -1,5 +1,6 @@
 import type { Edge, Node, Viewport } from '@xyflow/react'
 import type { DiagramEdge, DiagramNode, DiagramNodeType, ArchonDiagram } from '@/core/types'
+import { NODE_KINDS } from '../constants/node-kinds'
 import { DEFAULT_SOURCE_HANDLE, DEFAULT_TARGET_HANDLE } from './edge-handles'
 
 export type FlowNodeData = DiagramNode['data']
@@ -34,13 +35,29 @@ export function isDefaultViewport({ x, y, zoom }: Viewport): boolean {
   return x === 0 && y === 0 && zoom === 1
 }
 
+const isSize = (value: unknown): value is number => typeof value === 'number' && value > 0
+
+/**
+ * Every node has a size of its own; a node from an older file, saved before
+ * nodes were resizable, takes its kind's default (what it was drawn at).
+ */
+function sized(node: FlowNode): FlowNode {
+  if (isSize(node.width) && isSize(node.height)) return node
+  const { size } = NODE_KINDS[node.type ?? 'element'] ?? NODE_KINDS.element
+  return {
+    ...node,
+    width: isSize(node.width) ? node.width : size.width,
+    height: isSize(node.height) ? node.height : size.height
+  }
+}
+
 /** `.ardiag` (defaults already applied by the schema) → React Flow state. */
 export function fileToGraph(diagram: ArchonDiagram): DiagramGraph {
   const { data, ...meta } = diagram
   return {
     meta,
     // The file keeps React Flow's node shape; extra fields from newer versions stay.
-    nodes: data.nodes.map((node) => ({ ...node }) as FlowNode),
+    nodes: data.nodes.map((node) => sized({ ...node } as FlowNode)),
     edges: data.edges.map(({ label, ...edge }) => ({
       ...edge,
       type: typeof edge.type === 'string' ? edge.type : SOAR_EDGE_TYPE,

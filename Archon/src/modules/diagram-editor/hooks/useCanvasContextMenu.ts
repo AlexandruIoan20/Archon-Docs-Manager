@@ -42,6 +42,7 @@ export function useCanvasContextMenu(): CanvasContextMenu {
         },
         paste: () => void clipboard.paste(at),
         arrange: layout.arrange,
+        size: layout.size,
         fitView: () => void fitView({ padding: 0.12, duration: 200 }),
         resetZoom: () => {
           void zoomTo(1).then(() => store.getState().setViewport(getViewport(), true))
@@ -64,6 +65,7 @@ export function useCanvasContextMenu(): CanvasContextMenu {
         changeType: (id, type) => store.getState().changeNodeType(id, type),
         align:
           store.getState().nodes.filter((n) => n.selected).length > 1 ? layout.align : undefined,
+        size: layout.size,
         remove,
         keys
       }),

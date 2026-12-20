@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { NodeStyle, ArchonDiagram } from '@/core/types'
 import { diagramFileSchema } from '@/core/schemas/diagram.schema'
 import { queryWrapper } from '@/test/render-with-query'
+import { SEQUENCE } from '@/test/sample-diagram'
 import { useIsHotEdge } from '../../../hooks/useHotEdges'
 import { createDiagramStore, type DiagramStoreApi } from '../../../store/diagram.store'
 import { DiagramStoreProvider } from '../../../store/DiagramStoreProvider'
@@ -104,11 +105,53 @@ describe('SOAR nodes', () => {
     expect(within(action).getByText('N2')).toBeInTheDocument()
     expect(screen.queryByLabelText('Delete N1')).toBeNull()
 
+    // Resize handles stand around the selected node only.
+    const resizable = (id: string): Element | null =>
+      screen.getByTestId(`rf__node-${id}`).querySelector('.react-flow__resize-control')
+    expect(resizable('N2')).not.toBeNull()
+    expect(resizable('N1')).toBeNull()
+
     fireEvent.click(within(action).getByLabelText('Delete N2'))
     expect(store.getState().nodes.map((n) => n.id)).toEqual(['N1', 'N3', 'N4', 'N5'])
     // The edge attached to N2 goes with it.
     expect(store.getState().edges.map((e) => e.id)).toEqual(['E2'])
     expect(store.getState().revision).toBe(1)
+  })
+})
+
+describe('sequence separators', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  it('draws the sync bar with its label and the section with its title', async () => {
+    await renderCanvas(SEQUENCE)
+    const bar = nodeGroup('Sync bar await all')
+    expect(bar.querySelector('.ar-seq-sync-bar')).not.toBeNull()
+    expect(within(bar).getByText('await all')).toBeInTheDocument()
+    expect(within(nodeGroup('Section Detection')).getByText('Detection')).toBeInTheDocument()
+  })
+
+  it('gives separators no edge handles', async () => {
+    await renderCanvas(SEQUENCE)
+    for (const id of ['N3', 'N4']) {
+      expect(screen.getByTestId(`rf__node-${id}`).querySelector('.react-flow__handle')).toBeNull()
+    }
+    expect(screen.getByTestId('rf__node-N1').querySelector('.react-flow__handle')).not.toBeNull()
+  })
+
+  it('names an untitled section as such', async () => {
+    const file = diagramFileSchema.parse({
+      ...SEQUENCE,
+      data: {
+        ...SEQUENCE.data,
+        nodes: SEQUENCE.data.nodes.map((n) =>
+          n.id === 'N4' ? { ...n, data: { ...n.data, label: '' } } : n
+        )
+      }
+    })
+    await renderCanvas(file)
+    expect(screen.getByText('Untitled section')).toHaveClass('ar-seq-section-title--empty')
   })
 })
 

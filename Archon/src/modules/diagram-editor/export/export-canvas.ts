@@ -17,7 +17,6 @@ const EXCLUDED_CLASSES = [
   'react-flow__resize-control',
   'react-flow__nodesselection',
   'ar-node-ring',
-  'ar-node-grip',
   'ar-node-toolbar'
 ]
 

@@ -182,7 +182,15 @@ export const ICON_PATHS = {
     roundedRect(16, 17, 6, 5, 1),
     'M12 7v5',
     'M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3'
-  ]
+  ],
+  /** Arrows pressing a box down to its content (shrink to fit). */
+  shrink: [roundedRect(8, 8, 8, 8, 1.5), 'M3 3l4 4', 'M7 4v3H4', 'M21 21l-4-4', 'M17 20v-3h3'],
+  /** Boxes of different widths made equal (shrink to largest). */
+  equalize: [roundedRect(3, 4, 18, 6, 1.5), roundedRect(3, 14, 18, 6, 1.5), 'M8 7h8', 'M8 17h8'],
+  /** Two parallel flows joining at a bar (sequence sync). */
+  syncBar: ['M7 3v7', 'M17 3v7', { d: 'M3 12h18', strokeWidth: 2.5 }, 'M12 14v7'],
+  /** Columns split by a dashed line (sequence section). */
+  columns: [roundedRect(3, 3, 18, 18, 2), 'M12 3v3', 'M12 9v2', 'M12 14v2', 'M12 19v2']
 } as const satisfies Record<string, readonly IconPath[]>
 
 export type IconName = keyof typeof ICON_PATHS

@@ -148,6 +148,18 @@ export const SHORTCUTS = [
     scope: 'diagram',
     description: 'Arrange top to bottom'
   },
+  {
+    id: 'diagram.size.fit',
+    keys: ['mod+alt+f'],
+    scope: 'diagram',
+    description: 'Shrink to fit'
+  },
+  {
+    id: 'diagram.size.largest',
+    keys: ['mod+alt+shift+f'],
+    scope: 'diagram',
+    description: 'Shrink to largest'
+  },
   // Document editor (TipTap handles these)
   {
     id: 'document.bold',

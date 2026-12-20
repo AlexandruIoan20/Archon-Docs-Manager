@@ -143,6 +143,52 @@ describe('canvas overlays', () => {
     expect(screen.getByRole('status')).toHaveClass('bottom-5')
   })
 
+  describe('resizing the minimap', () => {
+    beforeEach(() => useUiStore.setState(initial.ui, true))
+
+    const minimapSize = (): { width: string; height: string } => {
+      const { width, height } = (
+        screen.getByLabelText('Diagram overview').closest('.react-flow__minimap') as HTMLElement
+      ).style
+      return { width, height }
+    }
+    const handle = (): HTMLElement => screen.getByRole('separator', { name: 'Resize minimap' })
+
+    it('grows from its top-left corner with the pointer, and saves on the drop', () => {
+      renderOverlays(1200, 800)
+      expect(minimapSize()).toEqual({ width: '120px', height: '80px' })
+      fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500, clientY: 400 })
+      expect(useUiStore.getState().panelResizing).toBe(true)
+      fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 380, clientY: 320 })
+      expect(minimapSize()).toEqual({ width: '240px', height: '160px' })
+      expect(screen.getByText('240 × 160')).toBeInTheDocument()
+      fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 380, clientY: 320 })
+      expect(useUiStore.getState().panelResizing).toBe(false)
+      expect(useUiStore.getState().minimap).toEqual({ width: 240, height: 160 })
+      expect(screen.queryByText('240 × 160')).toBeNull()
+    })
+
+    it('stops at 40% of the canvas', () => {
+      renderOverlays(1000, 700)
+      fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500, clientY: 400 })
+      fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 0, clientY: 0 })
+      expect(minimapSize()).toEqual({ width: '400px', height: '280px' })
+    })
+
+    it('resizes with the arrow keys and resets with Enter or a double-click', () => {
+      renderOverlays(1200, 800)
+      fireEvent.keyDown(handle(), { key: 'ArrowLeft' })
+      fireEvent.keyDown(handle(), { key: 'ArrowUp', shiftKey: true })
+      expect(minimapSize()).toEqual({ width: '128px', height: '112px' })
+      expect(handle()).toHaveAttribute('aria-valuetext', '128 × 112')
+      fireEvent.keyDown(handle(), { key: 'Enter' })
+      expect(minimapSize()).toEqual({ width: '120px', height: '80px' })
+      fireEvent.keyDown(handle(), { key: 'ArrowLeft', shiftKey: true })
+      fireEvent.doubleClick(handle())
+      expect(useUiStore.getState().minimap).toEqual({ width: 120, height: 80 })
+    })
+  })
+
   it('hides the minimap at 500px, with a button to show it anyway', () => {
     renderOverlays(500, 480)
     expect(screen.queryByLabelText('Diagram overview')).toBeNull()

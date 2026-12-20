@@ -24,9 +24,16 @@ export interface PanelSettings {
   width: number
 }
 
+/** The diagram minimap's size, as the user dragged it (shown smaller on a small canvas). */
+export interface MinimapSettings {
+  width: number
+  height: number
+}
+
 export interface LayoutSettings {
   sidebar: PanelSettings
   inspector: PanelSettings
+  minimap: MinimapSettings
 }
 
 export interface WindowBounds {

@@ -23,41 +23,6 @@
   pointer-events: none;
 }
 
-.ar-node-grip {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--accent);
-  border-radius: 2px;
-  background: var(--canvas);
-  pointer-events: none;
-}
-
-.ar-node-grip--tl {
-  top: -10px;
-  left: -10px;
-}
-.ar-node-grip--tc {
-  top: -10px;
-  left: calc(50% - 4px);
-}
-.ar-node-grip--tr {
-  top: -10px;
-  right: -10px;
-}
-.ar-node-grip--bl {
-  bottom: -10px;
-  left: -10px;
-}
-.ar-node-grip--bc {
-  bottom: -10px;
-  left: calc(50% - 4px);
-}
-.ar-node-grip--br {
-  right: -10px;
-  bottom: -10px;
-}
-
 .ar-node-toolbar {
   position: absolute;
   top: -30px;

@@ -1,10 +1,19 @@
 import { create } from 'zustand'
-import type { LayoutSettings, ModalId, PanelId, PanelPreference, ResolvedTheme } from '@/core/types'
+import type {
+  LayoutSettings,
+  MinimapSettings,
+  ModalId,
+  PanelId,
+  PanelPreference,
+  ResolvedTheme
+} from '@/core/types'
 import {
   INSPECTOR_WIDTH,
+  MINIMAP_SIZE,
   SIDEBAR_WIDTH,
   type PanelWidthLimits
 } from '@/core/constants/layout.constants'
+import { normalizeMinimapSize } from '@/core/settings/normalize-settings'
 
 export const PANEL_WIDTH_LIMITS: Record<PanelId, PanelWidthLimits> = {
   sidebar: SIDEBAR_WIDTH,
@@ -40,8 +49,10 @@ export interface UiState {
   panels: Record<PanelId, PanelPreference>
   /** The drawer opened most recently; wins if both ask for an overlay. */
   lastOverlay: PanelId | null
-  /** True while a panel edge is dragged (persistence waits for the drop). */
+  /** True while a panel edge or the minimap corner is dragged (persistence waits for the drop). */
   panelResizing: boolean
+  /** The minimap size the user asked for; a small canvas shows it smaller. */
+  minimap: MinimapSettings
   activeModal: ModalId | null
   /** Effective theme, mirrored by `useTheme` for synchronous reads. */
   resolvedTheme: ResolvedTheme
@@ -60,6 +71,11 @@ export interface UiState {
   closeOverlays: () => void
   /** Loads saved panel preferences (widths clamped); drawers start closed. */
   hydratePanels: (layout: LayoutSettings) => void
+  /** Within the minimap's limits. */
+  setMinimapSize: (size: MinimapSettings) => void
+  resetMinimapSize: () => void
+  /** Loads the saved minimap size (clamped). */
+  hydrateMinimap: (size: MinimapSettings) => void
   setResolvedTheme: (theme: ResolvedTheme) => void
   /** Shows a short confirmation; any module may call it through `getState()`. */
   notify: (message: string, tone?: ToastTone, action?: ToastAction) => void
@@ -78,6 +94,7 @@ export const useUiStore = create<UiState>()((set) => ({
   panels: { sidebar: initialPanel('sidebar'), inspector: initialPanel('inspector') },
   lastOverlay: null,
   panelResizing: false,
+  minimap: { ...MINIMAP_SIZE.default },
   activeModal: null,
   resolvedTheme: 'dark',
   toast: null,
@@ -157,6 +174,17 @@ export const useUiStore = create<UiState>()((set) => ({
         }
       }
     }),
+
+  setMinimapSize: (size) =>
+    set((state) => {
+      const next = normalizeMinimapSize(size)
+      const same = next.width === state.minimap.width && next.height === state.minimap.height
+      return same ? state : { minimap: next }
+    }),
+
+  resetMinimapSize: () => set({ minimap: { ...MINIMAP_SIZE.default } }),
+
+  hydrateMinimap: (size) => set({ minimap: normalizeMinimapSize(size) }),
 
   setResolvedTheme: (resolvedTheme) => set({ resolvedTheme }),
 

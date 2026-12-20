@@ -43,6 +43,7 @@ async function bootstrap(): Promise<void> {
   const system = theme === 'system' ? await loadSystemTheme() : undefined
   applyTheme(resolveTheme(theme, system), accent)
   useUiStore.getState().hydratePanels(settings.layout)
+  useUiStore.getState().hydrateMinimap(settings.layout.minimap)
 
   const rootElement = document.getElementById('root')
   if (!rootElement) throw new Error('Root element #root not found in index.html')

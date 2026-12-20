@@ -21,8 +21,15 @@
       "properties": {
         "id": { "type": "string", "minLength": 1, "description": "Short and unique within the diagram, e.g. N1." },
         "type": {
-          "enum": ["trigger", "action", "decision", "integration", "element", "shape-rect", "shape-ellipse", "text"]
+          "enum": [
+            "trigger", "action", "decision", "integration", "element",
+            "shape-rect", "shape-ellipse", "text",
+            "c4-person", "c4-system", "c4-container", "c4-database", "c4-component", "c4-boundary",
+            "seq-sync", "seq-section"
+          ]
         },
+        "width": { "type": "number", "exclusiveMinimum": 0, "description": "Size on the canvas; absent means the node type's default." },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
         "position": {
           "type": "object",
           "required": ["x", "y"],

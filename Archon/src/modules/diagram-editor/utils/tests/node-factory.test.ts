@@ -21,7 +21,7 @@ describe('node factory', () => {
       selected: true,
       data: { label: 'Action', stroke: null }
     })
-    expect(node).not.toHaveProperty('width')
+    expect(node).toMatchObject({ width: 176, height: 64 })
     const decision = createNode('decision', { x: 100, y: 100 }, [], DEFAULT_STYLE)
     expect(decision.position).toEqual({ x: 50, y: 50 })
   })
@@ -37,6 +37,26 @@ describe('node factory', () => {
       fontSize: 18
     })
     expect(createNode('text', { x: 0, y: 0 }, [], style).data.label).toBe('Text')
+  })
+
+  it('numbers sections, lays them under the rest and keeps their size', () => {
+    const first = createNode('seq-section', { x: 12, y: 240 }, [at('N1')], DEFAULT_STYLE)
+    expect(first).toMatchObject({
+      width: 24,
+      height: 480,
+      zIndex: -1,
+      position: { x: 0, y: 0 },
+      data: { label: 'Section 1' }
+    })
+    const second = createNode('seq-section', { x: 0, y: 0 }, [at('N1'), first], DEFAULT_STYLE)
+    expect(second.data.label).toBe('Section 2')
+  })
+
+  it('gives a sync bar its size and no label', () => {
+    const bar = createNode('seq-sync', { x: 180, y: 10 }, [], DEFAULT_STYLE)
+    expect(bar).toMatchObject({ width: 360, height: 20, position: { x: 0, y: 0 } })
+    expect(bar.data.label).toBe('')
+    expect(bar).not.toHaveProperty('zIndex')
   })
 
   it('refuses loops and duplicate edges', () => {

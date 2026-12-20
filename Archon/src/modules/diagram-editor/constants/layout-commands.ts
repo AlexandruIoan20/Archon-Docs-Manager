@@ -46,6 +46,20 @@ export const DISTRIBUTE_COMMANDS: readonly LayoutCommand<DistributeAxis>[] = [
   }
 ]
 
+/** `fit`: every node to its own text; `largest`: every node to the largest text. */
+export type SizeMode = 'fit' | 'largest'
+
+/** Size the selection (or the whole diagram) to its text. */
+export const SIZE_COMMANDS: readonly LayoutCommand<SizeMode>[] = [
+  { value: 'fit', label: 'Shrink to fit', icon: 'shrink', shortcut: 'diagram.size.fit' },
+  {
+    value: 'largest',
+    label: 'Shrink to largest',
+    icon: 'equalize',
+    shortcut: 'diagram.size.largest'
+  }
+]
+
 /** Arrange the diagram (or the selection) in layers. */
 export const ARRANGE_COMMANDS: readonly LayoutCommand<LayoutDirection>[] = [
   { value: 'TB', label: 'Top to bottom', icon: 'hierarchy', shortcut: 'diagram.arrange' },

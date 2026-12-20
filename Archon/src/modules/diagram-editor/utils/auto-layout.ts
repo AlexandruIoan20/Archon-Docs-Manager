@@ -1,5 +1,6 @@
 import dagre from '@dagrejs/dagre'
 import { Position } from '@xyflow/react'
+import { isSequenceSeparator } from '../constants/node-kinds'
 import type { Moves } from './align'
 import type { EdgeHandles } from './edge-handles'
 import type { FlowEdge, FlowNode } from './graph-mapping'
@@ -24,9 +25,12 @@ export interface Arrangement {
  */
 export function arrangeable(nodes: readonly FlowNode[], edges: readonly FlowEdge[]): FlowNode[] {
   const linked = new Set(edges.flatMap((edge) => [edge.source, edge.target]))
-  // C4 boundaries frame the others; the user places them.
+  // C4 boundaries frame the others and sequence separators divide them; the user places them.
   return nodes.filter(
-    (node) => node.type !== 'c4-boundary' && (!isFreeForm(node.type) || linked.has(node.id))
+    (node) =>
+      node.type !== 'c4-boundary' &&
+      !isSequenceSeparator(node.type) &&
+      (!isFreeForm(node.type) || linked.has(node.id))
   )
 }
 

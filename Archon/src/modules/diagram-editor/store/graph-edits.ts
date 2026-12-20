@@ -1,5 +1,8 @@
+import type { DiagramNodeType } from '@/core/types'
+import { NODE_KINDS } from '../constants/node-kinds'
 import type { FlowEdge, FlowNode } from '../utils/graph-mapping'
 import { facingHandles } from '../utils/edge-handles'
+import { nodeRect } from '../utils/node-rect'
 import { createEdge, createNode, isFreeForm } from '../utils/node-factory'
 import type { DiagramState, GetState, GraphEdits, GraphSnapshot, SetState } from './diagram-state'
 import { createHistory } from './history'
@@ -11,6 +14,28 @@ const snap = ({ nodes, edges }: DiagramState): GraphSnapshot => ({ nodes, edges 
 
 const deselected = <T extends { selected?: boolean }>(items: T[]): T[] =>
   items.map((item) => (item.selected ? { ...item, selected: false } : item))
+
+/**
+ * `node` as `type`. Same outline: it keeps its size. Another outline (a
+ * rectangle turning into a diamond): the new kind's default size, same centre.
+ */
+function retyped(node: FlowNode, type: DiagramNodeType): FlowNode {
+  const before = NODE_KINDS[node.type ?? 'element'] ?? NODE_KINDS.element
+  const after = NODE_KINDS[type]
+  if (before.shape === after.shape) return { ...node, type }
+  const box = nodeRect(node)
+  const { width, height } = after.size
+  return {
+    ...node,
+    type,
+    width,
+    height,
+    position: {
+      x: Math.round(box.x + box.width / 2 - width / 2),
+      y: Math.round(box.y + box.height / 2 - height / 2)
+    }
+  }
+}
 
 /** An edit: records the undo step, applies `next` and counts a revision. */
 export function edit(state: DiagramState, next: Partial<DiagramState>): Partial<DiagramState> {
@@ -73,7 +98,7 @@ export function createGraphEdits(set: SetState, get: GetState): GraphEdits {
       const state = get()
       const node = state.nodes.find((n) => n.id === id)
       if (!node || node.type === type) return
-      set(edit(state, { nodes: state.nodes.map((n) => (n.id === id ? { ...n, type } : n)) }))
+      set(edit(state, { nodes: state.nodes.map((n) => (n.id === id ? retyped(n, type) : n)) }))
     },
 
     deleteSelection: () => {

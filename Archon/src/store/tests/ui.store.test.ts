@@ -90,11 +90,24 @@ describe('ui.store', () => {
     togglePanel('sidebar', true)
     hydratePanels({
       sidebar: { visible: false, width: 9000 },
-      inspector: { visible: true, width: 12 }
+      inspector: { visible: true, width: 12 },
+      minimap: { width: 120, height: 80 }
     })
     expect(panels().sidebar).toEqual({ visible: false, width: 420, overlayOpen: false })
     expect(panels().inspector).toEqual({ visible: true, width: 220, overlayOpen: false })
     expect(useUiStore.getState().lastOverlay).toBeNull()
+  })
+
+  it('keeps the minimap size within its limits, resets and hydrates it', () => {
+    const { setMinimapSize, resetMinimapSize, hydrateMinimap } = useUiStore.getState()
+    setMinimapSize({ width: 300.4, height: 200 })
+    expect(useUiStore.getState().minimap).toEqual({ width: 300, height: 200 })
+    setMinimapSize({ width: 9000, height: 10 })
+    expect(useUiStore.getState().minimap).toEqual({ width: 480, height: 80 })
+    resetMinimapSize()
+    expect(useUiStore.getState().minimap).toEqual({ width: 120, height: 80 })
+    hydrateMinimap({ width: 50, height: 400 })
+    expect(useUiStore.getState().minimap).toEqual({ width: 120, height: 320 })
   })
 
   it('mirrors the resolved theme', () => {

@@ -41,9 +41,27 @@ describe('useLayoutPersistence', () => {
     expect(mock.api.settings.update).toHaveBeenCalledWith({
       layout: {
         sidebar: { visible: true, width: 320 },
-        inspector: { visible: false, width: 240 }
+        inspector: { visible: false, width: 240 },
+        minimap: { width: 120, height: 80 }
       }
     })
+  })
+
+  it('saves the minimap size once, on the drop of its corner', async () => {
+    const { setPanelResizing, setMinimapSize } = useUiStore.getState()
+    act(() => {
+      setPanelResizing(true)
+      setMinimapSize({ width: 200, height: 120 })
+    })
+    await flush()
+    act(() => setMinimapSize({ width: 260, height: 170 }))
+    await flush()
+    expect(mock.api.settings.update).not.toHaveBeenCalled()
+
+    act(() => setPanelResizing(false))
+    await flush()
+    expect(mock.api.settings.update).toHaveBeenCalledOnce()
+    expect(mock.storedSettings().layout.minimap).toEqual({ width: 260, height: 170 })
   })
 
   it('does not write while an edge is dragged, then writes on drop', async () => {

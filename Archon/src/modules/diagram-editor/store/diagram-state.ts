@@ -7,6 +7,7 @@ import type { EdgeHandles } from '../utils/edge-handles'
 import type { DiagramGraph, FlowEdge, FlowNodeData, FlowNode } from '../utils/graph-mapping'
 import type { StyleDefaults } from '../utils/node-factory'
 import type { Guides } from '../utils/smart-guides'
+import type { MeasureText } from '../utils/text-metrics'
 import type { HistoryState } from './history'
 
 export interface DiagramSelection {
@@ -76,6 +77,16 @@ export interface LayoutEdits {
    * and turns their edges to follow. `false` when there was nothing to arrange.
    */
   arrange: (direction: LayoutDirection) => boolean
+  /**
+   * Sizes each node (the selection, else the whole diagram) to its own text
+   * plus a little padding, around the same centre. Returns how many changed.
+   */
+  shrinkToFit: (measure: MeasureText) => number
+  /**
+   * Sizes each node (two or more selected, else the whole diagram) to the
+   * largest text among them, around the same centre. Returns how many changed.
+   */
+  shrinkToLargest: (measure: MeasureText) => number
 }
 
 /** The text editor of an `engine: 'mermaid'` diagram. */

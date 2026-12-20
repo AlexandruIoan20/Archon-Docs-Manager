@@ -30,6 +30,7 @@ export type {
   DeepPartial,
   EdgeStyle,
   LayoutSettings,
+  MinimapSettings,
   NodeStyle,
   PanelSettings,
   ResolvedTheme,

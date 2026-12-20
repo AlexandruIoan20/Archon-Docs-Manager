@@ -5,7 +5,7 @@ import { useEditorStore, useUiStore } from '@/store'
 import { createArchonApiMock } from '@/test/archon-api-mock'
 import { ok } from '@/test/workspace-api-mock'
 import { queryWrapper } from '@/test/render-with-query'
-import { PHISHING } from '@/test/sample-diagram'
+import { PHISHING, SEQUENCE } from '@/test/sample-diagram'
 import type { DiagramStoreApi } from '../../store/diagram.store'
 import { getStore } from '../../store/store-registry'
 import { DiagramEditor } from '../DiagramEditor'
@@ -22,10 +22,10 @@ describe('canvas context menus and the node clipboard', () => {
   let tab: EditorTabRef
   let clipboardText = ''
 
-  async function renderDiagram(): Promise<DiagramStoreApi> {
+  async function renderDiagram(nodeCount = 2): Promise<DiagramStoreApi> {
     render(<DiagramEditor tab={tab} />, { wrapper: queryWrapper() })
     await waitFor(() => expect(getStore(tab.tabId)).toBeDefined())
-    await waitFor(() => expect(screen.getAllByTestId(/^rf__node-/)).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByTestId(/^rf__node-/)).toHaveLength(nodeCount))
     return getStore(tab.tabId) as DiagramStoreApi
   }
 
@@ -78,6 +78,29 @@ describe('canvas context menus and the node clipboard', () => {
     expect(store.getState().nodes[0]?.type).toBe('action')
     act(() => store.getState().undo())
     expect(store.getState().nodes[0]?.type).toBe('trigger')
+  })
+
+  it('fits a node to its text from its Size submenu', async () => {
+    const store = await renderDiagram()
+    fireEvent.contextMenu(screen.getByTestId('rf__node-N1'), { clientX: 50, clientY: 50 })
+    const menu = screen.getByRole('menu', { name: 'Node N1' })
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Size' }))
+    const submenu = screen.getByRole('menu', { name: 'Size' })
+    fireEvent.click(within(submenu).getByRole('menuitem', { name: /^Shrink to fit/ }))
+    // „Alert” is short: the node narrows; N2, not selected, keeps its size.
+    expect(store.getState().nodes[0]!.width).toBeLessThan(176)
+    expect(store.getState().nodes[1]).toMatchObject({ width: 176 })
+    expect(useUiStore.getState().toast?.message).toMatch(/^Shapes fitted to their text/)
+  })
+
+  it('offers no type change on a sequence separator', async () => {
+    window.archon!.fs.readDiagram = vi.fn().mockResolvedValue(ok(SEQUENCE))
+    await renderDiagram(4)
+    fireEvent.contextMenu(screen.getByTestId('rf__node-N3'), { clientX: 50, clientY: 50 })
+    const menu = screen.getByRole('menu', { name: 'Node N3' })
+    expect(within(menu).queryByRole('menuitem', { name: 'Change type' })).toBeNull()
+    expect(within(menu).queryByRole('menuitem', { name: 'Size' })).toBeNull()
+    expect(within(menu).getByRole('menuitem', { name: /^Duplicate/ })).toBeInTheDocument()
   })
 
   it('copies and pastes with the keyboard: new ids, 24px further each time', async () => {
