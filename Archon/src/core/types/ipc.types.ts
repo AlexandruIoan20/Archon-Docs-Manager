@@ -45,6 +45,9 @@ export interface IpcInvokeContract {
   'window:toggle-maximize': { args: []; result: void }
   'window:close': { args: []; result: void }
   'window:is-maximized': { args: []; result: boolean }
+  /** F11: the window fills the screen, without the OS's bars. */
+  'window:toggle-fullscreen': { args: []; result: void }
+  'window:is-fullscreen': { args: []; result: boolean }
   'window:set-titlebar-colors': { args: [colors: TitleBarColors]; result: void }
   /** Interface zoom factor, 0.8–1.5. */
   'window:set-zoom': { args: [factor: number]; result: void }
@@ -116,6 +119,7 @@ export type IpcResult<C extends IpcChannel> = IpcInvokeContract[C]['result']
 /** Main → renderer push events (`webContents.send`), keyed by event name. */
 export interface IpcEventContract {
   'window:maximized-changed': boolean
+  'window:fullscreen-changed': boolean
   /** The OS switched between dark and light. */
   'system:theme-changed': ResolvedTheme
   /** Files changed on disk (debounced); the tree must be read again. */

@@ -100,6 +100,13 @@ export const SHORTCUTS = [
     description: 'Reset zoom',
     whileTyping: true
   },
+  {
+    id: 'window.fullscreen',
+    keys: ['f11'],
+    scope: 'global',
+    description: 'Toggle full screen',
+    whileTyping: true
+  },
   // File tree (on a focused row)
   { id: 'tree.open', keys: ['enter'], scope: 'tree', description: 'Open, or expand a folder' },
   { id: 'tree.rename', keys: ['f2'], scope: 'tree', description: 'Rename' },

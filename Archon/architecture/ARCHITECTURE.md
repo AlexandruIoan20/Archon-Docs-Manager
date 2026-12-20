@@ -96,6 +96,7 @@ electron/
 ├── preload.ts                     ✅ contextBridge: ArchonApi (app, window, on); whitelist de evenimente [03]
 └── modules/
     ├── window-manager.ts          ✅ BrowserWindow securizat, ramă per platformă, emite maximized-changed [03]
+    │                                 emite fullscreen-changed (F11 sau butonul verde de pe macOS)
     │                                 [05*] fundal după tema salvată, bounds + maximized + zoom restaurate, fără pinch-zoom
     ├── window-bounds.ts           ✅ funcție pură resolveInitialBounds (min 720×480, 90% workArea) [03]
     │                                 [05*] bounds salvate, folosite doar dacă ≥ 50% sunt pe un ecran conectat
@@ -108,6 +109,7 @@ electron/
     │   ├── app.handler.ts         ✅ app:get-info
     │   ├── window.handler.ts      ✅ window:minimize / toggle-maximize / close / is-maximized / set-titlebar-colors [03]
     │   │                             [05*] window:set-zoom (validat 0.8–1.5)
+    │   │                             window:toggle-fullscreen / is-fullscreen (F11)
     │   ├── settings.handler.ts    ✅ [05] settings:get / update, system:get-theme, evenimentul system:theme-changed
     │   ├── workspace.handler.ts      [07] creare / deschidere workspace, evenimente watcher
     │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere
@@ -475,7 +477,7 @@ src/shared/
 │       ├── TitleBar.tsx           ✅ [03] sloturi toolbar / actions, densitate, rezervări per OS
 │       ├── title-bar/             ✅ [03]
 │       │   ├── BrandMark.tsx          pătrat accent + APP_NAME (compact → tooltip)
-│       │   ├── WindowControls.tsx     doar Linux: minimize / maximize-restore / close
+│       │   ├── WindowControls.tsx     doar Linux: minimize / maximize-restore / close; în full screen, exit full screen
 │       │   ├── ThemeToggleButton.tsx  doar UI; legat de useTheme în App.tsx [05]
 │       │   ├── TitleBarDensityContext.tsx  context + useTitleBarDensity()
 │       │   ├── title-bar-density.ts   funcție pură, cu histerezis
@@ -499,6 +501,7 @@ src/shared/
 │   ├── useEscape.ts               ✅
 │   ├── useFloatingPosition.ts     ✅
 │   ├── usePlatform.ts             ✅ [03] platforma din app:get-info (staleTime: Infinity)
+│   ├── useFullScreen.ts           ✅ fereastra e în full screen (window:fullscreen-changed)
 │   ├── useWindowSize.ts           ✅ [04] grupat pe requestAnimationFrame
 │   ├── usePanelLayout.ts          ✅ [04] fereastră + store → PanelLayout; închide cererile de sertar expirate
 │   ├── usePanelResize.ts          ✅ [04] legătura mâner ↔ ui.store

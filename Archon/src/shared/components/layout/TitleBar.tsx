@@ -4,6 +4,7 @@ import { ipcClient } from '@/core/ipc/ipc-client'
 import { TITLEBAR_INSETS, type TitleBarDensity } from '@/core/constants/layout.constants'
 import { Divider } from '@/shared/components/ui'
 import { useElementSize } from '@/shared/hooks/useElementSize'
+import { useFullScreen } from '@/shared/hooks/useFullScreen'
 import { usePlatform } from '@/shared/hooks/usePlatform'
 import { cn } from '@/shared/utils/cn'
 import { BrandMark } from './title-bar/BrandMark'
@@ -32,10 +33,18 @@ const WINDOWS_OVERLAY_WIDTH =
 const hasContent = (node: ReactNode): boolean => node != null && node !== false
 
 /** Space kept free for OS-drawn controls, plus the bar's own edge padding. */
-function edgeInsets(platform: AppPlatform | undefined, padding: number): CSSProperties {
+function edgeInsets(
+  platform: AppPlatform | undefined,
+  padding: number,
+  fullScreen: boolean
+): CSSProperties {
   switch (platform) {
     case 'darwin':
-      return { paddingLeft: TITLEBAR_INSETS.macTrafficLights, paddingRight: padding }
+      // macOS hides the traffic lights in full screen.
+      return {
+        paddingLeft: fullScreen ? padding : TITLEBAR_INSETS.macTrafficLights,
+        paddingRight: padding
+      }
     case 'win32':
       return { paddingLeft: padding, paddingRight: `calc(${WINDOWS_OVERLAY_WIDTH} + ${padding}px)` }
     case 'linux':
@@ -62,6 +71,7 @@ export function TitleBar({
   onToggleTheme
 }: TitleBarProps): React.JSX.Element {
   const platform = usePlatform()
+  const fullScreen = useFullScreen()
   const [measureRef, { width }] = useElementSize<HTMLDivElement>()
   const density = useDensity(width)
   const minimal = density === 'minimal'
@@ -72,7 +82,7 @@ export function TitleBar({
 
   const onDoubleClick = (event: MouseEvent<HTMLElement>): void => {
     // Linux frameless windows get no native double-click-to-maximize.
-    if (platform !== 'linux') return
+    if (platform !== 'linux' || fullScreen) return
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return
     void ipcClient.window.toggleMaximize()
   }
@@ -82,7 +92,7 @@ export function TitleBar({
       <header
         data-density={density}
         onDoubleClick={onDoubleClick}
-        style={edgeInsets(platform, padding)}
+        style={edgeInsets(platform, padding, fullScreen)}
         className="app-drag flex h-[var(--size-titlebar)] shrink-0 items-center border-b border-border bg-bg text-fg"
       >
         <div

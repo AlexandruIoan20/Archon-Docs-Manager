@@ -86,6 +86,9 @@ function hardenNavigation(window: BrowserWindow): void {
 function forwardWindowState(window: BrowserWindow): void {
   window.on('maximize', () => send(window, 'window:maximized-changed', true))
   window.on('unmaximize', () => send(window, 'window:maximized-changed', false))
+  // Also when macOS's green button or the OS enters or leaves full screen.
+  window.on('enter-full-screen', () => send(window, 'window:fullscreen-changed', true))
+  window.on('leave-full-screen', () => send(window, 'window:fullscreen-changed', false))
 }
 
 export function createMainWindow(): BrowserWindow {

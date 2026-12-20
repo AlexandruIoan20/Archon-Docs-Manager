@@ -45,11 +45,34 @@ describe('WindowControls', () => {
     expect(screen.getByRole('button', { name: 'Maximize' })).toBeInTheDocument()
   })
 
+  it('offers to leave full screen instead of maximizing while in it', async () => {
+    render(<WindowControls />)
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Exit full screen' })).not.toBeInTheDocument()
+
+    act(() => mock.emit('window:fullscreen-changed', true))
+    expect(screen.queryByRole('button', { name: 'Maximize' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }))
+    expect(mock.api.window.toggleFullScreen).toHaveBeenCalledOnce()
+
+    act(() => mock.emit('window:fullscreen-changed', false))
+    expect(screen.getByRole('button', { name: 'Maximize' })).toBeInTheDocument()
+  })
+
+  it('reads the initial full screen state', async () => {
+    mock.api.window.isFullScreen.mockResolvedValue(true)
+    render(<WindowControls />)
+
+    expect(await screen.findByRole('button', { name: 'Exit full screen' })).toBeInTheDocument()
+  })
+
   it('unsubscribes on unmount', () => {
     const { unmount } = render(<WindowControls />)
     expect(mock.listenerCount('window:maximized-changed')).toBe(1)
+    expect(mock.listenerCount('window:fullscreen-changed')).toBe(1)
 
     unmount()
     expect(mock.listenerCount('window:maximized-changed')).toBe(0)
+    expect(mock.listenerCount('window:fullscreen-changed')).toBe(0)
   })
 })

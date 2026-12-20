@@ -61,6 +61,8 @@ export const ipcClient = {
     toggleMaximize: (): Promise<void> => call((api) => api.window.toggleMaximize()),
     close: (): Promise<void> => call((api) => api.window.close()),
     isMaximized: (): Promise<boolean> => call((api) => api.window.isMaximized()),
+    toggleFullScreen: (): Promise<void> => call((api) => api.window.toggleFullScreen()),
+    isFullScreen: (): Promise<boolean> => call((api) => api.window.isFullScreen()),
     setTitleBarColors: (colors: TitleBarColors): Promise<void> =>
       call((api) => api.window.setTitleBarColors(colors)),
     setZoom: (factor: number): Promise<void> => call((api) => api.window.setZoom(factor))
