@@ -47,6 +47,7 @@
     if (location.hash === hash) route()
     else location.hash = hash
   }
+  AV.navigate = open
 
   /** The selected node goes in the address, so the link shows it; where the browser refuses (some file:// pages), the page just goes on. */
   function keepInUrl(hash) {
@@ -85,7 +86,8 @@
       AV.el('div', { className: 'av-diagram' }, [
         AV.el('div', { className: 'av-view-head' }, [
           AV.el('h1', { text: file.title || 'Untitled' }),
-          AV.el('div', { className: 'av-chips' }, chips)
+          AV.el('div', { className: 'av-chips' }, chips),
+          AV.links.bar(path)
         ]),
         AV.el('div', { className: 'av-diagram-body' }, [stage, panel])
       ])
@@ -117,7 +119,7 @@
     if (!file) return welcome()
     document.title = `${file.title || path} · ${model.workspace}`
     if (file.kind === 'diagram') return showDiagram(path, file, node)
-    if (file.kind === 'document') return AV.documentView.show(main, file)
+    if (file.kind === 'document') return AV.documentView.show(main, file, path)
     main.replaceChildren(
       AV.el('div', { className: 'av-welcome' }, [
         AV.el('strong', { text: file.title }),
@@ -163,6 +165,7 @@
   })
 
   AV.search.build(model)
+  AV.links.build(model)
   AV.tree.mount(treeList, model, (path) => open(path, null))
   window.addEventListener('hashchange', route)
   route()

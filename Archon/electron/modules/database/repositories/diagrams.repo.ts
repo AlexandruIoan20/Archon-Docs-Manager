@@ -18,13 +18,16 @@ export interface DiagramsRepo {
   listNodes: (fileId: string) => DiagramNodeRecord[]
 }
 
-/** Index rows of `.ardiag` files: metadata, tags, nodes and their search text. */
+/** Index rows of `.ardiag` files: metadata, tags, nodes, their links and search text. */
 export function createDiagramsRepo(db: SqliteDatabase): DiagramsRepo {
   const rows = createFileRows(db)
   const insertNode = db.prepare(`INSERT OR REPLACE INTO diagram_nodes
     (file_id, node_id, node_type, label, subtitle, description) VALUES (?, ?, ?, ?, ?, ?)`)
   const insertNodeTag = db.prepare(
     'INSERT OR IGNORE INTO node_tags (file_id, node_id, tag) VALUES (?, ?, ?)'
+  )
+  const insertLink = db.prepare(
+    'INSERT OR REPLACE INTO node_links (file_id, node_id, target_id) VALUES (?, ?, ?)'
   )
   const nodesOf = db.prepare<[string], DiagramNodeRecord>(`
     SELECT node_id AS nodeId, node_type AS nodeType, label, subtitle, description
@@ -50,6 +53,7 @@ export function createDiagramsRepo(db: SqliteDatabase): DiagramsRepo {
         const tags = rows.unique(node.data.tags)
         insertNode.run(id, node.id, node.type, label, subtitle, description)
         for (const tag of tags) insertNodeTag.run(id, node.id, tag)
+        if (node.data.link) insertLink.run(id, node.id, node.data.link)
         const body = [subtitle, description, ...tags].filter(Boolean).join('\n')
         rows.insertFts(id, node.id, label, body)
       }

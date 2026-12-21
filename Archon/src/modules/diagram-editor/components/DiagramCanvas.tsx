@@ -47,7 +47,7 @@ export function DiagramCanvas({
   const { nodeTypes, edgeTypes, nodeStyle, edgeStyle } = useNodeTypes()
   const connecting = useDiagramStore((s) => s.tool === 'connect')
   const interactions = useCanvasInteractions()
-  const contextMenu = useCanvasContextMenu()
+  const contextMenu = useCanvasContextMenu(tabId)
   useFocusRequest(tabId)
   useFitRequest()
   const style = useMemo<DiagramStyle>(

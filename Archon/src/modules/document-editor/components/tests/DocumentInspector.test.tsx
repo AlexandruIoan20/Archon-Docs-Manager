@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SearchResult } from '@/core/types'
 import { useSearchPaletteStore, useUiStore } from '@/store'
 import { useDocumentEditorStore } from '../../store/document-editor.store'
+import { queryWrapper } from '@/test/render-with-query'
 import { DocumentInspector } from '../DocumentInspector'
 
 const TAB = { tabId: 'tab-doc', filePath: 'Runbooks/ir.ardoc', kind: 'ardoc' as const }
@@ -34,7 +35,7 @@ describe('DocumentInspector', () => {
       words: 0,
       changed
     })
-    render(<DocumentInspector tab={TAB} />)
+    render(<DocumentInspector tab={TAB} />, { wrapper: queryWrapper() })
     fireEvent.click(screen.getByRole('button', { name: 'Link diagram' }))
 
     expect(useUiStore.getState().activeModal).toBe('command-palette')
@@ -48,5 +49,9 @@ describe('DocumentInspector', () => {
     ])
     expect(changed).toHaveBeenCalledOnce()
     expect(within(screen.getByRole('list')).getByText('diag-7')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink diag-7' }))
+    expect(useDocumentEditorStore.getState().sessions[TAB.tabId]?.linkedDiagrams).toEqual([])
+    expect(changed).toHaveBeenCalledTimes(2)
   })
 })

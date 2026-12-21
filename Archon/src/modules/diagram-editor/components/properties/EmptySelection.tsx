@@ -1,11 +1,16 @@
+import { UsedInSection } from '@/shared/components/links'
 import { EmptyState } from '@/shared/components/ui'
 
-export function EmptySelection(): React.JSX.Element {
+/** No selection: how to start, and what links to this diagram. */
+export function EmptySelection({ relPath }: { relPath: string }): React.JSX.Element {
   return (
-    <EmptyState className="px-4 py-6">
-      Nothing selected.
-      <br />
-      Pick a node on the canvas, or use the Add Node tool to place one.
-    </EmptyState>
+    <div className="flex flex-col gap-5">
+      <EmptyState className="px-1 py-3">
+        Nothing selected.
+        <br />
+        Pick a node on the canvas, or use the Add Node tool to place one.
+      </EmptyState>
+      <UsedInSection relPath={relPath} />
+    </div>
   )
 }

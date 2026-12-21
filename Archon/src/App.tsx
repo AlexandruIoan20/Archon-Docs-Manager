@@ -20,6 +20,7 @@ import { ShellStatusBar } from '@/shared/components/layout/ShellStatusBar'
 import { TitleBar } from '@/shared/components/layout/TitleBar'
 import { ToastViewport } from '@/shared/components/layout/ToastViewport'
 import { EmptyState } from '@/shared/components/ui'
+import { useIndexUpdates } from '@/shared/hooks/useFileLinks'
 import { useIndexProgress } from '@/shared/hooks/useIndexProgress'
 import { useShortcuts } from '@/shared/hooks/useKeyboard'
 import { useLayoutPersistence } from '@/shared/hooks/useLayoutPersistence'
@@ -108,6 +109,7 @@ function Workbench(): React.JSX.Element {
   useLayoutPersistence()
   useUiZoom()
   useIndexProgress()
+  useIndexUpdates()
   const { resolvedTheme, toggleTheme } = useTheme()
   const platform = usePlatform()
   const workspace = useEditorSession()

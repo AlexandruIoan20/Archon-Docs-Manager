@@ -1,4 +1,5 @@
-import type { EditorSlotProps } from '@/core/types'
+import type { EditorSlotProps, EditorTabRef } from '@/core/types'
+import { UsedInSection } from '@/shared/components/links'
 import { EmptyState } from '@/shared/components/ui'
 import { useSelectedElements } from '../hooks/useSelectedElements'
 import { selectIsMermaid } from '../store/diagram.store'
@@ -9,13 +10,13 @@ import { EmptySelection } from './properties/EmptySelection'
 import { MultiSelectionProperties } from './properties/MultiSelectionProperties'
 import { NodeProperties } from './properties/NodeProperties'
 
-function Content(): React.JSX.Element {
+function Content({ tab }: { tab: EditorTabRef }): React.JSX.Element {
   const selected = useSelectedElements()
   switch (selected.kind) {
     case 'none':
-      return <EmptySelection />
+      return <EmptySelection relPath={tab.filePath} />
     case 'node':
-      return <NodeProperties node={selected.node} />
+      return <NodeProperties node={selected.node} tabId={tab.tabId} relPath={tab.filePath} />
     case 'edge':
       return <EdgeProperties edge={selected.edge} />
     case 'multiple':
@@ -33,18 +34,21 @@ export function PropertiesPanel({ tab }: EditorSlotProps): React.JSX.Element | n
   if (!store) return null
   if (mermaid) {
     return (
-      <EmptyState className="px-4 py-6">
-        This diagram is Mermaid text.
-        <br />
-        Edit it in the source pane; the preview follows.
-      </EmptyState>
+      <div className="flex flex-col gap-5 p-3">
+        <EmptyState className="px-1 py-3">
+          This diagram is Mermaid text.
+          <br />
+          Edit it in the source pane; the preview follows.
+        </EmptyState>
+        <UsedInSection relPath={tab.filePath} />
+      </div>
     )
   }
   return (
     <DiagramStoreProvider store={store}>
       {/* The container of the NAME | SUBTITLE columns above 320px. */}
       <div className="@container p-3">
-        <Content />
+        <Content tab={tab} />
       </div>
     </DiagramStoreProvider>
   )

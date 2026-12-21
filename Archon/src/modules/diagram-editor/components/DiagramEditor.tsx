@@ -5,18 +5,20 @@ import { useElementSize } from '@/shared/hooks/useElementSize'
 import { useConnectingStatus } from '../hooks/useConnectingStatus'
 import { useDiagram } from '../hooks/useDiagram'
 import { useDiagramShortcuts } from '../hooks/useDiagramShortcuts'
+import { NodeLinksProvider } from '../links/NodeLinksProvider'
 import { selectIsMermaid } from '../store/diagram.store'
 import { DiagramStoreProvider } from '../store/DiagramStoreProvider'
 import { useDiagramStoreFor } from '../store/store-registry'
 import { CanvasOverlays } from './canvas/CanvasOverlays'
 import { ToolCursor } from './canvas/ToolCursor'
+import { UpLinks } from './canvas/UpLinks'
 import { DiagramCanvas } from './DiagramCanvas'
 import { MermaidEditor } from './MermaidEditor'
 import '../styles/react-flow.css'
 
 /**
- * The `.ardiag` editor: the tab's store, then the canvas and its overlays,
- * or the Mermaid text editor for `engine: 'mermaid'`.
+ * The `.ardiag` editor: the tab's store, then the canvas, its overlays and
+ * its links up and down (plan 25), or the Mermaid text editor for `engine: 'mermaid'`.
  */
 export function DiagramEditor({ tab }: EditorSlotProps): React.JSX.Element {
   const { store, error } = useDiagram(tab)
@@ -66,9 +68,12 @@ export function DiagramEditor({ tab }: EditorSlotProps): React.JSX.Element {
             data-diagram-tab={tab.tabId}
             className="relative min-h-0 flex-1 bg-canvas"
           >
-            <DiagramCanvas tabId={tab.tabId}>
-              <CanvasOverlays width={width} height={height} />
-            </DiagramCanvas>
+            <NodeLinksProvider>
+              <DiagramCanvas tabId={tab.tabId}>
+                <CanvasOverlays width={width} height={height} />
+                <UpLinks relPath={tab.filePath} />
+              </DiagramCanvas>
+            </NodeLinksProvider>
           </div>
         </ToolCursor>
       </ReactFlowProvider>

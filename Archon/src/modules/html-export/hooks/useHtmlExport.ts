@@ -37,6 +37,7 @@ export function useHtmlExport(renderers: HtmlExportRenderers): HtmlExport {
         readTree: ipcClient.workspace.readTree,
         readDiagram: ipcClient.fs.readDiagram,
         readDocument: ipcClient.fs.readDocument,
+        resolveFiles: ipcClient.index.resolveFiles,
         renderers,
         onProgress: (done, total) => {
           if (total > 0 && done < total) notify(`Exporting ${done + 1} / ${total}…`)

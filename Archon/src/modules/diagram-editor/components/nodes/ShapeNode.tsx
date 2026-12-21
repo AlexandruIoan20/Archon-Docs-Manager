@@ -6,6 +6,7 @@ import { WRAP_CHARS } from '../../constants/node-metrics'
 import type { FlowNode } from '../../utils/graph-mapping'
 import { wrapped } from '../../utils/text-metrics'
 import { NodeHandles } from './NodeHandles'
+import { NodeLinkBadge } from './NodeLinkBadge'
 import { NodeResizeChrome } from './NodeResizeChrome'
 import { shapeStyle } from './shape-style'
 
@@ -30,6 +31,7 @@ function ShapeNodeComponent({ type, data, selected }: NodeProps<FlowNode>): Reac
         )}
       </div>
       {!text && <NodeHandles />}
+      <NodeLinkBadge link={data.link} />
     </>
   )
 }

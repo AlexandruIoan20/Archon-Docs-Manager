@@ -1,12 +1,14 @@
 import type {
   AppInfo,
   AppSettings,
+  Backlink,
   CreateDiagramOptions,
   EntryRef,
   ExportPdfRequest,
   ExportSaveRequest,
   ExportSaveResult,
   FolderEntry,
+  IndexedFile,
   IndexStatus,
   IpcEvent,
   IpcEventPayload,
@@ -114,7 +116,11 @@ export const ipcClient = {
   index: {
     getStatus: (): Promise<IndexStatus> => unwrap(call((api) => api.index.getStatus())),
     rebuild: (): Promise<IndexStatus> => unwrap(call((api) => api.index.rebuild())),
-    listTags: (): Promise<TagCount[]> => unwrap(call((api) => api.index.listTags()))
+    listTags: (): Promise<TagCount[]> => unwrap(call((api) => api.index.listTags())),
+    resolveFiles: (fileIds: string[]): Promise<IndexedFile[]> =>
+      unwrap(call((api) => api.index.resolveFiles(fileIds))),
+    backlinks: (relPath: string): Promise<Backlink[]> =>
+      unwrap(call((api) => api.index.backlinks(relPath)))
   },
   search: {
     query: (text: string, limit?: number): Promise<SearchResult[]> =>

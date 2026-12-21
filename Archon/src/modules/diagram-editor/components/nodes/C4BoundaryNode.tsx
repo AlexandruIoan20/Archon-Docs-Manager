@@ -3,6 +3,7 @@ import type { NodeProps } from '@xyflow/react'
 import { NODE_KINDS, nodeColor } from '../../constants/node-kinds'
 import type { FlowNode } from '../../utils/graph-mapping'
 import { c4TypeLine } from './c4-labels'
+import { NodeLinkBadge } from './NodeLinkBadge'
 import { NodeResizeChrome } from './NodeResizeChrome'
 
 /**
@@ -25,6 +26,7 @@ function C4BoundaryNodeComponent({ type, data, selected }: NodeProps<FlowNode>):
           <span className="ar-c4-type">{c4TypeLine(type, data)}</span>
         </span>
       </div>
+      <NodeLinkBadge link={data.link} />
     </>
   )
 }

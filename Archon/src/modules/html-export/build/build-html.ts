@@ -4,6 +4,7 @@ import treeCss from '../viewer/viewer-tree.css?raw'
 import viewsCss from '../viewer/viewer-views.css?raw'
 import panelCss from '../viewer/viewer-panel.css?raw'
 import utilJs from '../viewer/util.js?raw'
+import linksJs from '../viewer/links.js?raw'
 import treeJs from '../viewer/tree.js?raw'
 import panelJs from '../viewer/node-panel.js?raw'
 import diagramJs from '../viewer/diagram-view.js?raw'
@@ -14,7 +15,7 @@ import { VIEWER_ICONS } from './viewer-icons'
 import { jsonForScript } from './json-for-script'
 
 /** In this order: each file uses what the ones before it put on `AV`. */
-const VIEWER_SCRIPTS = [utilJs, treeJs, panelJs, diagramJs, documentJs, searchJs, mainJs]
+const VIEWER_SCRIPTS = [utilJs, linksJs, treeJs, panelJs, diagramJs, documentJs, searchJs, mainJs]
 
 /**
  * The page may run its own inline script and styles and read `data:` fonts,

@@ -10,7 +10,7 @@ import type {
   TitleBarColors
 } from './ipc.types'
 import type { Result } from './result.types'
-import type { IndexStatus, SearchResult, TagCount } from './search.types'
+import type { Backlink, IndexedFile, IndexStatus, SearchResult, TagCount } from './search.types'
 import type { AppSettings, ResolvedTheme, SettingsPatch } from './settings.types'
 import type { FolderEntry, WorkspaceInfo, WorkspaceSettings } from './workspace.types'
 
@@ -62,6 +62,8 @@ export interface ArchonApi {
     getStatus: () => Promise<Result<IndexStatus>>
     rebuild: () => Promise<Result<IndexStatus>>
     listTags: () => Promise<Result<TagCount[]>>
+    resolveFiles: (fileIds: string[]) => Promise<Result<IndexedFile[]>>
+    backlinks: (relPath: string) => Promise<Result<Backlink[]>>
   }
   search: {
     query: (text: string, limit?: number) => Promise<Result<SearchResult[]>>

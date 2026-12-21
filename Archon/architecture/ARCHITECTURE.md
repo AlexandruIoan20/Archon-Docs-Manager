@@ -111,7 +111,7 @@ electron/
     │   ├── settings.handler.ts    ✅ [05] settings:get / update, system:get-theme, evenimentul system:theme-changed
     │   ├── workspace.handler.ts      [07] creare / deschidere workspace, evenimente watcher
     │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere
-    │   ├── db.handler.ts          ✅ [10] index:get-status / rebuild / list-tags, search:query
+    │   ├── db.handler.ts          ✅ [10] index:get-status / rebuild / list-tags, search:query   [25] index:resolve-files, index:backlinks
     │   └── export.handler.ts      ✅ [19] export:save, export:pdf-from-svg
     ├── settings/
     │   ├── index.ts               ✅ [05] getSettingsStore() → userData/settings.json
@@ -128,6 +128,7 @@ electron/
     │   ├── diagrams.ts               [09] operații .ardiag
     │   └── naming.ts                 [09] nume unice, sanitizare
     ├── index-service.ts           ✅ [10] index deschis cu workspace-ul, fullSync în fundal, evenimente watcher, index:progress
+    │                                 [25] index:updated (debounce 80ms) după fiecare reindexare
     ├── database/
     │   ├── db.ts                  ✅ [10] better-sqlite3 (WAL, foreign_keys), userData/indexes/<workspaceId>.db + app.db
     │   ├── indexer.ts             ✅ [10] fullSync (mtime/size), syncPath incremental, coadă serială, loturi de 50
@@ -137,12 +138,14 @@ electron/
     │   │   ├── index.ts           ✅ [10] runner după PRAGMA user_version, o tranzacție per migrare
     │   │   ├── 001_initial.ts     ✅ [10] DB per workspace (files, tags, doc_links, diagram_nodes, search_fts); workspaceSchemaSql(kinds)
     │   │   ├── 002_file_kinds.ts  ✅ schema recreată goală pentru tipurile ardoc / ardiag (indexul se repopulează la fullSync)
+    │   │   ├── 003_node_links.ts  ✅ [25] node_links: nod → id-ul fișierului țintă, cascadă de la diagram_nodes
     │   │   ├── workspace.ts       ✅ WORKSPACE_MIGRATIONS
     │   │   └── app/001_projects.ts ✅ [10] DB la nivel de aplicație
     │   └── repositories/
     │       ├── file-rows.ts       ✅ [10] statement-uri comune documente / diagrame
     │       ├── documents.repo.ts  ✅ [10]
-    │       ├── diagrams.repo.ts   ✅ [10] noduri + rânduri FTS per nod
+    │       ├── diagrams.repo.ts   ✅ [10] noduri + rânduri FTS per nod   [25] legăturile nodurilor
+    │       ├── links.repo.ts      ✅ [25] resolve (id → fișier), backlinks (noduri, apoi documente; fără legături spre sine)
     │       ├── projects.repo.ts   ✅ [10]
     │       └── search.repo.ts     ✅ [10] FTS5 cu prefix, snippet() și bm25, listă de tag-uri
     └── export/
@@ -280,7 +283,8 @@ src/modules/
 │   │   ├── Toolbar.tsx                           ✅ slot TitleBar, respectă densitatea
 │   │   ├── format-groups.ts                      ✅ FORMAT_GROUPS, descrise o singură dată
 │   │   ├── FormatMenu.tsx                        ✅ grup pliat în meniu (minimal)
-│   │   ├── DocumentInspector.tsx                 ✅ tag-uri, diagrame legate
+│   │   ├── DocumentInspector.tsx                 ✅ tag-uri, diagrame legate   [25] Used in
+│   │   ├── LinkedDiagrams.tsx                    ✅ [25] diagramele legate după titlu, deschise la click, scoase cu ×
 │   │   ├── DocumentStatusItems.tsx               ✅ „N words”
 │   │   └── extensions/index.ts                   ✅ StarterKit, Link, Placeholder, Typography
 │   ├── hooks/
@@ -427,10 +431,17 @@ src/modules/
 │   │       ├── class.xmi.ts                      ✅ Class + Association
 │   │       ├── activity.xmi.ts                   ✅ Activity, OpaqueAction / DecisionNode / InitialNode, ControlFlow
 │   │       └── state.xmi.ts                      ✅ StateMachine, Region, State, Transition
+│   ├── links/                                    ✅ [25] legături nod → fișier (drill-down)
+│   │   ├── node-links.ts                         ✅ context cu fișierele rezolvate, followLink, pickLinkTarget (fără legătură spre sine)
+│   │   ├── NodeLinksProvider.tsx                 ✅ rezolvă o dată legăturile diagramei, prin index
+│   │   ├── zoom-in.ts                            ✅ C4: system → containers, container → components; granița, N2, vecinii și relațiile lor
+│   │   └── tests/                                ✅ zoom-in
+│   ├── (legături în UI)                          ✅ [25] nodes/NodeLinkBadge.tsx, properties/LinkField.tsx, canvas/UpLinks.tsx („↑”),
+│   │                                                hooks/useZoomIn.ts; dublu-click și meniul nodului urmează legătura
 │   └── styles/
 │       ├── react-flow.css                        ✅ [13] --xy-* din tokenuri
 │       ├── nodes.css                             ✅ [14] noduri, skin-uri, romb
-│       ├── node-chrome.css                       ✅ [14] handle-uri, selecție
+│       ├── node-chrome.css                       ✅ [14] handle-uri, selecție   [25] iconița de legătură
 │       ├── edges.css                             ✅ [14] muchii, markere, animația „hot”
 │       ├── tools.css                             ✅ [15] cursoare, forme, redimensionare
 │       ├── new-diagram.css                       ✅ [17] grila de puncte a schițelor
@@ -442,6 +453,7 @@ src/modules/
 │   ├── collect/
 │   │   ├── site-model.ts                         ✅ SiteModel: arbore, fișiere, noduri, muchii, hotspot-uri
 │   │   ├── collect-site.ts                       ✅ citire + desenare secvențială; fișierele eșuate rămân marcate
+│   │   ├── site-links.ts                         ✅ [25] id-uri → căi în pagină; fișierele neexportate rămân doar numite
 │   │   └── compress.ts                           ✅ gzip + base64 (SVG-urile capturate scad de ~20×)
 │   ├── build/
 │   │   ├── build-html.ts                         ✅ documentul final, CSP `default-src 'none'`
@@ -450,7 +462,7 @@ src/modules/
 │   │   ├── fonts.ts                              ✅ Inter + JetBrains Mono (latin) ca data: URL, o singură dată
 │   │   └── viewer-icons.ts                       ✅ glifele din registrul aplicației
 │   ├── viewer/                                   ✅ JavaScript simplu, inclus ca text (?raw), fără dependențe
-│   │   ├── util.js, tree.js, node-panel.js, diagram-view.js, document-view.js, search.js, main.js
+│   │   ├── util.js, tree.js, node-panel.js, diagram-view.js, document-view.js, search.js, main.js, links.js [25]
 │   │   └── viewer.css, viewer-tree.css, viewer-views.css, viewer-panel.css
 │   └── tests/                                    ✅ colectare, pagină, viewer în jsdom, hook
 │
@@ -501,6 +513,7 @@ src/shared/
 │   │   ├── ContextMenuList.tsx    ✅ [20] acțiuni, separatoare, submeniuri (stânga dacă nu încap)
 │   │   ├── context-menu.types.ts  ✅ [20]
 │   │   └── tests/                 ✅ Menu, Modal, SegmentedControl, TagInput, Toggle
+│   ├── links/                     ✅ [25] FileLinkRow (rând care deschide un fișier), UsedInSection („Used in”)
 │   └── layout/
 │       ├── TitleBar.tsx           ✅ [03] sloturi toolbar / actions, densitate, rezervări per OS
 │       ├── title-bar/             ✅ [03]
@@ -543,6 +556,7 @@ src/shared/
 │   ├── useExternalChanges.ts      ✅ [13] fișier schimbat pe disc: reload sau toast de conflict
 │   ├── usePanelShortcuts.ts       ✅ [11] Ctrl/Cmd+B, Ctrl/Cmd+Alt+B (din registru [20])
 │   ├── useIndexProgress.ts        ✅ [10] „Indexing…” în status bar
+│   ├── useFileLinks.ts            ✅ [25] useIndexedFiles, useBacklinks; useIndexUpdates invalidează ['index', …] la index:updated
 │   └── useKeyboard.ts             ✅ [15] combinații mod+z, ignoră câmpurile editabile; [20] useShortcuts / useShortcut / matchesShortcut, tasta fizică la combinații cu modificator
 └── utils/
     ├── cn.ts                      ✅
@@ -553,6 +567,7 @@ src/shared/
     ├── apply-theme.ts             ✅ [05] resolveTheme, applyTheme (data-theme, --accent), readTitleBarColors
     ├── platform.ts                ✅ [06] modKeyLabel (⌘ / Ctrl), formatShortcut; [20] formatCombo, shortcutLabel, ariaKeyShortcut, platformFromUserAgent
     ├── copy-text.ts               ✅ [20] clipboard + toast
+    ├── open-file.ts               ✅ [25] openFileAt: tab-ul fișierului, opțional cu nodul selectat și centrat
     └── color.ts                   ✅ [14] hexToRgba
 ```
 

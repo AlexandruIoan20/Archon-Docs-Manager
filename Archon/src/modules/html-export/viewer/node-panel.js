@@ -1,5 +1,5 @@
 /* global AV */
-// The node panel: what a node means (description, tags) and how it connects.
+// The node panel: what a node means (description, tags), what it opens and how it connects.
 // Every text goes in through textContent, never as HTML.
 
 AV.panel = (function () {
@@ -72,6 +72,15 @@ AV.panel = (function () {
     if (node.tags.length > 0) {
       const tags = node.tags.map((tag) => AV.el('span', { className: 'av-chip', text: tag }))
       body.push(section('Tags', [AV.el('div', { className: 'av-chips' }, tags)]))
+    }
+    if (node.link) {
+      const hint = node.link.path ? 'Double-click the node to open it' : null
+      body.push(
+        section('Opens', [
+          AV.links.button(node.link, null, null),
+          hint ? AV.el('p', { className: 'av-muted av-hint', text: hint }) : null
+        ])
+      )
     }
     body.push(section('Incoming', links(diagram, node, 'in', onGoto)))
     body.push(section('Outgoing', links(diagram, node, 'out', onGoto)))

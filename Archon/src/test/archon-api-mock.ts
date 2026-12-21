@@ -95,7 +95,9 @@ export function createArchonApiMock(options: ArchonApiMockOptions = {}): ArchonA
     index: {
       getStatus: vi.fn(() => Promise.resolve(ok(indexStatus))),
       rebuild: vi.fn(() => Promise.resolve(ok(indexStatus))),
-      listTags: vi.fn(() => Promise.resolve(ok([])))
+      listTags: vi.fn(() => Promise.resolve(ok([]))),
+      resolveFiles: vi.fn(() => Promise.resolve(ok([]))),
+      backlinks: vi.fn(() => Promise.resolve(ok([])))
     },
     search: {
       query: vi.fn(() => Promise.resolve(ok([])))

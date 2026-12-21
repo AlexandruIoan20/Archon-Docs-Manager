@@ -68,7 +68,19 @@ export function canvasMenuItems(actions: CanvasMenuActions): ContextMenuEntry[] 
   ]
 }
 
+/** What the menu offers about a node's link (plan 25); absent for sequence separators. */
+export interface NodeLinkActions {
+  /** Set when the node links to a file. */
+  open?: () => void
+  /** Pick the file; „Change link…” once there is one. */
+  pick: () => void
+  remove?: () => void
+  /** A C4 system or container without a link: create its next level. */
+  zoomIn?: { label: string; run: () => void }
+}
+
 export interface NodeMenuActions {
+  link?: NodeLinkActions
   duplicate: () => void
   copy: () => void
   copyId: (id: string) => void
@@ -96,7 +108,19 @@ function convertibleTypes(type: DiagramNodeType | undefined): readonly DiagramNo
 const sizedByText = (type: DiagramNodeType | undefined): boolean =>
   type !== 'c4-boundary' && !isSequenceSeparator(type)
 
-/** Right click on a node: duplicate, copy, copy id, change type ▸, align ▸, size ▸, delete. */
+function linkItems(link: NodeLinkActions | undefined): ContextMenuEntry[] {
+  if (!link) return []
+  const items: ContextMenuEntry[] = []
+  if (link.open) items.push({ label: 'Open linked file', icon: 'link', onSelect: link.open })
+  if (link.zoomIn) {
+    items.push({ label: link.zoomIn.label, icon: 'zoomLevels', onSelect: link.zoomIn.run })
+  }
+  items.push({ label: link.open ? 'Change link…' : 'Link to file…', onSelect: link.pick })
+  if (link.remove) items.push({ label: 'Remove link', onSelect: link.remove })
+  return [...items, { type: 'separator' }]
+}
+
+/** Right click on a node: link ▸, duplicate, copy, copy id, change type ▸, align ▸, size ▸, delete. */
 export function nodeMenuItems(node: FlowNode, actions: NodeMenuActions): ContextMenuEntry[] {
   const types = convertibleTypes(node.type)
   const changeType: ContextMenuEntry[] =
@@ -115,6 +139,7 @@ export function nodeMenuItems(node: FlowNode, actions: NodeMenuActions): Context
           }
         ]
   return [
+    ...linkItems(actions.link),
     { label: 'Duplicate', suffix: actions.keys('diagram.duplicate'), onSelect: actions.duplicate },
     { label: 'Copy', suffix: actions.keys('diagram.copy'), onSelect: actions.copy },
     { label: 'Copy id', suffix: node.id, onSelect: () => actions.copyId(node.id) },

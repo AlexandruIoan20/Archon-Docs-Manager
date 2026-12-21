@@ -3,6 +3,7 @@ import { useReactFlow, type Connection, type ReactFlowProps } from '@xyflow/reac
 import { useUiStore } from '@/store'
 import { isSequenceSeparator } from '../constants/node-kinds'
 import { placedNodeType } from '../constants/tools'
+import { followLink, useNodeLinks } from '../links/node-links'
 import { useDiagramStore, useDiagramStoreApi } from '../store/DiagramStoreProvider'
 import type { FlowEdge, FlowNode } from '../utils/graph-mapping'
 
@@ -10,6 +11,7 @@ type CanvasProps = Pick<
   ReactFlowProps<FlowNode, FlowEdge>,
   | 'onPaneClick'
   | 'onNodeClick'
+  | 'onNodeDoubleClick'
   | 'onConnect'
   | 'panOnDrag'
   | 'selectionOnDrag'
@@ -23,12 +25,14 @@ const PAN_BUTTONS = [1]
 
 /**
  * What the canvas does with clicks and drags under the active tool: place a
- * node, connect two nodes in two clicks, pan, or select (React Flow's own).
+ * node, connect two nodes in two clicks, pan, or select (React Flow's own);
+ * a double-click follows a node's link.
  */
 export function useCanvasInteractions(): CanvasProps {
   const store = useDiagramStoreApi()
   const tool = useDiagramStore((s) => s.tool)
   const { screenToFlowPosition } = useReactFlow()
+  const links = useNodeLinks()
   const notify = (message: string): void => useUiStore.getState().notify(message)
 
   const onPaneClick = (event: ReactMouseEvent): void => {
@@ -58,6 +62,11 @@ export function useCanvasInteractions(): CanvasProps {
     }
   }
 
+  // A node with a link opens it, the way C4 zooms in from a system to its containers.
+  const onNodeDoubleClick = (_event: ReactMouseEvent, node: FlowNode): void => {
+    if (store.getState().tool === 'select') followLink(links, node.data.link)
+  }
+
   // Dragging from a handle, in the Select tool.
   const onConnect = ({ source, target, sourceHandle, targetHandle }: Connection): void => {
     const handles = sourceHandle && targetHandle ? { sourceHandle, targetHandle } : undefined
@@ -67,6 +76,7 @@ export function useCanvasInteractions(): CanvasProps {
   return {
     onPaneClick,
     onNodeClick,
+    onNodeDoubleClick,
     onConnect,
     panOnDrag: tool === 'pan' ? true : PAN_BUTTONS,
     selectionOnDrag: tool === 'select',
