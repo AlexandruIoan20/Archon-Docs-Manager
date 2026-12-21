@@ -1,0 +1,129 @@
+/* Viewer: the diagram view and the document view. */
+.av-muted {
+  margin: 0;
+  color: var(--text3);
+}
+.av-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text2);
+  cursor: pointer;
+}
+.av-btn:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.av-diagram {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.av-view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.av-view-head h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.av-diagram-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.av-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.av-stage.is-panning {
+  cursor: grabbing;
+}
+.av-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.av-svg {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+.av-loading {
+  padding: 24px;
+}
+.av-hotspots {
+  position: absolute;
+  inset: 0;
+}
+.av-hotspot {
+  position: absolute;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+.av-hotspot:hover {
+  border-color: var(--accent-border);
+}
+.av-hotspot.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.is-panning .av-hotspot {
+  cursor: grabbing;
+}
+.av-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-node);
+  cursor: default;
+}
+.av-zoom-label {
+  min-width: 44px;
+  color: var(--text2);
+  font: 11px var(--font-mono);
+  text-align: center;
+}
+
+.av-doc-scroll {
+  min-height: 100%;
+  background: var(--bg);
+}
+.av-doc {
+  margin: 0 auto;
+}
+.av-doc .av-chips {
+  margin: 8px 0 20px;
+}

@@ -16,3 +16,5 @@ export const diagramEditorContribution: EditorContribution = {
 }
 
 export { NewDiagramDialog } from './components/new-diagram/NewDiagramDialog'
+export { ExportRenderHost } from './export/offscreen/ExportRenderHost'
+export { renderDiagramForExport } from './export/render-for-export'

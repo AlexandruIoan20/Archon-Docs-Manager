@@ -11,11 +11,17 @@ import type { WorkspaceActions } from '../hooks/useWorkspace'
 export interface WorkspaceHeaderProps {
   workspace: WorkspaceInfo
   actions: WorkspaceActions
+  /** The whole workspace as an HTML viewer (plan 24). */
+  onExportHtml: () => void
 }
 
 const folderName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
-export function WorkspaceHeader({ workspace, actions }: WorkspaceHeaderProps): React.JSX.Element {
+export function WorkspaceHeader({
+  workspace,
+  actions,
+  onExportHtml
+}: WorkspaceHeaderProps): React.JSX.Element {
   const [menu, setMenu] = useState<'switch' | 'more' | null>(null)
   const switchRef = useRef<HTMLButtonElement>(null)
   const moreRef = useRef<HTMLSpanElement>(null)
@@ -95,6 +101,9 @@ export function WorkspaceHeader({ workspace, actions }: WorkspaceHeaderProps): R
       >
         <MenuItem icon="folder" onSelect={reveal}>
           Reveal in file manager
+        </MenuItem>
+        <MenuItem icon="download" onSelect={onExportHtml}>
+          Export workspace as HTML…
         </MenuItem>
         <div className="px-2 pt-2 pb-1 text-[11px] text-fg-muted">Accent color</div>
         <div role="group" aria-label="Accent color" className="flex gap-2 px-2 pb-2">

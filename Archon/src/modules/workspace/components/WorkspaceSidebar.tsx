@@ -20,12 +20,15 @@ export interface WorkspaceSidebarProps {
   onToggleInspector: () => void
   /** Opens the "New diagram" dialog. */
   onNewDiagram: () => void
+  /** Exports a folder (`''`: the whole workspace) as an HTML viewer (plan 24). */
+  onExportHtml: (folderRel: string) => void
 }
 
 /** Sidebar content: workspace header, Files/Diagrams, New, the tree and search. */
 export function WorkspaceSidebar({
   onToggleInspector,
-  onNewDiagram
+  onNewDiagram,
+  onExportHtml
 }: WorkspaceSidebarProps): React.JSX.Element | null {
   const workspace = useWorkspaceStore((s) => s.current)
   const expanded = useWorkspaceStore((s) => s.expanded)
@@ -85,6 +88,7 @@ export function WorkspaceSidebar({
         .catch((error: Error) => useUiStore.getState().notify(error.message, 'error'))
     },
     copyPath: (row) => void copyText(row.entry.relPath, 'Path copied'),
+    exportHtml: onExportHtml,
     remove: requestDelete,
     keys: (id) => shortcutLabel(platform, id)
   }
@@ -100,7 +104,11 @@ export function WorkspaceSidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <WorkspaceHeader workspace={workspace} actions={actions} />
+      <WorkspaceHeader
+        workspace={workspace}
+        actions={actions}
+        onExportHtml={() => onExportHtml('')}
+      />
       <SidebarTabs value={sideTab} onChange={store.setSideTab} />
       <NewMenu
         onNewDiagram={onNewDiagram}

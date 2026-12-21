@@ -1,5 +1,11 @@
 import type { ComponentType } from 'react'
-import type { EditorContribution, EditorSlotProps, EditorTabRef, ModalId } from '@/core/types'
+import type {
+  EditorContribution,
+  EditorSlotProps,
+  EditorTabRef,
+  HtmlExportRenderers,
+  ModalId
+} from '@/core/types'
 import {
   EditorContributionsProvider,
   useEditorContribution
@@ -41,8 +47,18 @@ import {
   useTabSession,
   useTabShortcuts
 } from '@/modules/editor'
-import { documentEditorContribution } from '@/modules/document-editor'
-import { diagramEditorContribution, NewDiagramDialog } from '@/modules/diagram-editor'
+import {
+  documentEditorContribution,
+  documentToHtml,
+  DOCUMENT_PROSE_CSS
+} from '@/modules/document-editor'
+import {
+  diagramEditorContribution,
+  ExportRenderHost,
+  NewDiagramDialog,
+  renderDiagramForExport
+} from '@/modules/diagram-editor'
+import { useHtmlExport } from '@/modules/html-export'
 import { GlobalSearch } from '@/modules/search'
 
 // The only place that composes modules. Editor modules register here
@@ -51,6 +67,12 @@ const EDITOR_CONTRIBUTIONS: readonly EditorContribution[] = [
   documentEditorContribution,
   diagramEditorContribution
 ]
+// The HTML export (plan 24) draws with the editors, without importing them.
+const HTML_EXPORT_RENDERERS: HtmlExportRenderers = {
+  diagram: renderDiagramForExport,
+  document: documentToHtml,
+  documentCss: DOCUMENT_PROSE_CSS
+}
 const MODALS: Partial<Record<ModalId, ComponentType>> = {
   'command-palette': GlobalSearch,
   'confirm-delete': ConfirmDeleteModal,
@@ -91,6 +113,7 @@ function Workbench(): React.JSX.Element {
   const platform = usePlatform()
   const workspace = useEditorSession()
   const fileActions = useFileActions()
+  const htmlExport = useHtmlExport(HTML_EXPORT_RENDERERS)
   const { ref: tab } = useActiveTab()
   const contribution = useEditorContribution(tab?.kind)
   // Until main answers, an empty canvas: no flash of the landing screen.
@@ -127,6 +150,7 @@ function Workbench(): React.JSX.Element {
             <WorkspaceSidebar
               onToggleInspector={() => togglePanel('inspector', !layout.inspector.fits)}
               onNewDiagram={newDiagram}
+              onExportHtml={(folder) => void htmlExport.run(folder)}
             />
           </Sidebar>
         }
@@ -155,6 +179,7 @@ function Workbench(): React.JSX.Element {
       />
       <ModalHost modals={MODALS} />
       <ToastViewport />
+      <ExportRenderHost />
     </>
   )
 }

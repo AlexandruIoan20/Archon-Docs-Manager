@@ -1,0 +1,80 @@
+/* Viewer: the node panel, beside the diagram (over it on narrow screens). */
+.av-panel {
+  width: 280px;
+  flex: none;
+  overflow: auto;
+  padding: 14px 16px 20px;
+  border-left: 1px solid var(--border);
+  background: var(--side);
+}
+.av-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.av-panel-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.av-panel-section {
+  margin-top: 16px;
+}
+.av-panel-section h3 {
+  margin: 0 0 6px;
+  color: var(--text3);
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.av-description {
+  margin: 0;
+  color: var(--text2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.av-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-link {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.av-link:hover {
+  background: var(--surface);
+}
+.av-link-arrow {
+  color: var(--text3);
+}
+.av-link-node {
+  color: var(--text);
+}
+.av-link-label {
+  margin-left: auto;
+  color: var(--accent-text);
+  font: 10px var(--font-mono);
+}
+
+@media (max-width: 999.98px) {
+  .av-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    box-shadow: var(--shadow-menu);
+  }
+}

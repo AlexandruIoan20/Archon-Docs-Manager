@@ -47,6 +47,18 @@ describe('saveExportFile', () => {
     expect(d.rememberDir).toHaveBeenCalledWith('/tmp/out')
   })
 
+  it('saves the workspace viewer as an HTML page', async () => {
+    const d = deps({ canceled: false, filePath: '/tmp/out/SOC.html' })
+    await expect(saveExportFile('SOC', 'html', '<!DOCTYPE html>', d)).resolves.toEqual({
+      path: '/tmp/out/SOC.html'
+    })
+    expect(d.showSaveDialog).toHaveBeenCalledWith({
+      title: 'Export as HTML',
+      defaultPath: join('/home/me/Exports', 'SOC.html'),
+      filters: [{ name: 'HTML page', extensions: ['html'] }]
+    })
+  })
+
   it('rejects unknown formats and data of the wrong type', async () => {
     const d = deps({ canceled: false, filePath: '/tmp/a.exe' })
     await expect(saveExportFile('x', 'exe' as never, 'x', d)).rejects.toMatchObject({

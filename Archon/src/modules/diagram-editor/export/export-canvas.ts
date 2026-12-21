@@ -7,6 +7,7 @@ import {
   svgFromDataUrl,
   type ExportImage
 } from './export-image'
+import { withInlineSvgStyles } from './svg-styles'
 
 export const EXPORT_PADDING = 24
 export const PNG_PIXEL_RATIO = 2
@@ -50,7 +51,15 @@ export function findViewport(tabId: string): HTMLElement {
 
 type HtmlToImageOptions = NonNullable<Parameters<typeof toSvg>[1]>
 
-function frameOptions(nodes: readonly FlowNode[]): {
+export interface CaptureOptions {
+  /** Leave the web fonts out: the page the SVG goes into brings them (plan 24). */
+  skipFonts?: boolean
+}
+
+function frameOptions(
+  nodes: readonly FlowNode[],
+  { skipFonts = false }: CaptureOptions = {}
+): {
   width: number
   height: number
   options: HtmlToImageOptions
@@ -65,22 +74,35 @@ function frameOptions(nodes: readonly FlowNode[]): {
       height,
       backgroundColor: canvasBackground(),
       filter: keepInExport,
+      skipFonts,
       // The clone is framed on the nodes; the canvas on screen does not move.
       style: { width: `${width}px`, height: `${height}px`, transform }
     }
   }
 }
 
+/** The whole diagram drawn in `viewport` (a `.react-flow__viewport`) as SVG. */
+export async function viewportToSvg(
+  viewport: HTMLElement,
+  nodes: readonly FlowNode[],
+  capture?: CaptureOptions
+): Promise<ExportImage> {
+  const { width, height, options } = frameOptions(nodes, capture)
+  const dataUrl = await withInlineSvgStyles(viewport, () => toSvg(viewport, options))
+  return { svg: svgFromDataUrl(dataUrl), width, height }
+}
+
 /** The whole diagram as SVG, whatever part of it is on screen. */
-export async function canvasToSvg(tabId: string, nodes: readonly FlowNode[]): Promise<ExportImage> {
-  const { width, height, options } = frameOptions(nodes)
-  const svg = svgFromDataUrl(await toSvg(findViewport(tabId), options))
-  return { svg, width, height }
+export function canvasToSvg(tabId: string, nodes: readonly FlowNode[]): Promise<ExportImage> {
+  return viewportToSvg(findViewport(tabId), nodes)
 }
 
 export async function canvasToPng(tabId: string, nodes: readonly FlowNode[]): Promise<Uint8Array> {
   const { options } = frameOptions(nodes)
+  const viewport = findViewport(tabId)
   return bytesFromDataUrl(
-    await toPng(findViewport(tabId), { ...options, pixelRatio: PNG_PIXEL_RATIO })
+    await withInlineSvgStyles(viewport, () =>
+      toPng(viewport, { ...options, pixelRatio: PNG_PIXEL_RATIO })
+    )
   )
 }

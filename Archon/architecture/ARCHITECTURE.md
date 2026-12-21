@@ -189,7 +189,8 @@ src/core/
 │   ├── workspace.types.ts            [07]
 │   ├── document.types.ts             [09]
 │   ├── diagram.types.ts              ✅ [09] UmlDiagramType (14), DiagramType
-│   └── export.types.ts            ✅ [19] ExportExtension, cererile export:save / export:pdf-from-svg
+│   ├── export.types.ts            ✅ [19] ExportExtension, cererile export:save / export:pdf-from-svg   [24*] 'html', DiagramExportExtension
+│   └── html-export.types.ts       ✅ [24] RenderedDiagram, NodeHotspot, HtmlExportRenderers (injectate din App.tsx)
 ├── settings/                      ✅ [05] cod pur partajat de main și renderer
 │   ├── normalize-settings.ts      ✅ normalizeSettings (validare câmp cu câmp), mergeSettings, snapUiZoom
 │   └── tests/                     ✅
@@ -291,6 +292,7 @@ src/modules/
 │   │   └── useAutosave.ts                        ✅ 800ms, Ctrl/Cmd+S, flush la unmount
 │   ├── store/document-editor.store.ts            ✅ sesiunea per tabId, citită de toolbar / inspector
 │   ├── utils/word-count.ts                       ✅
+│   ├── utils/document-html.ts                    ✅ [24] documentToHtml (schema editorului, link-uri sigure), DOCUMENT_PROSE_CSS
 │   └── styles/prose.css                          ✅
 │
 ├── diagram-editor/                               [13–19] React Flow + Mermaid
@@ -410,7 +412,17 @@ src/modules/
 │   │   ├── export-formats.ts                     ✅ PNG / SVG / PDF / UML XMI, isAvailable
 │   │   ├── export-image.ts                       ✅ data URL → SVG / bytes, fundalul --canvas
 │   │   ├── export-canvas.ts                      ✅ html-to-image pe viewport, încadrat pe noduri (+24px), fără UI de editare
+│   │   │                                            [24*] viewportToSvg (orice viewport, skipFonts)
+│   │   ├── svg-styles.ts                         ✅ [24] stilurile calculate scrise pe formele SVG pe durata capturii
+│   │   │                                            (html-to-image clonează <svg> fără stiluri: muchiile ieșeau fără linie)
 │   │   ├── export-mermaid.ts                     ✅ re-randare cu etichete SVG, PNG prin <canvas> la 2×
+│   │   ├── render-for-export.ts                  ✅ [24] renderDiagramForExport: Mermaid direct, canvas prin host-ul offscreen
+│   │   ├── render-queue.ts                       ✅ [24] coadă: o diagramă odată, timeout 15s, eșec imediat fără host
+│   │   ├── hotspots.ts                           ✅ [24] dreptunghiul fiecărui nod în SVG-ul exportat, cel mai mare primul
+│   │   ├── offscreen/                            ✅ [24]
+│   │   │   ├── ExportRenderHost.tsx              ✅ portal în afara ecranului, montat o dată în App.tsx
+│   │   │   ├── ReadOnlyCanvas.tsx                ✅ React Flow read-only pe un store temporar, neînregistrat
+│   │   │   └── useCaptureWhenReady.ts            ✅ măsoară nodurile sincron (merge și cu fereastra ascunsă), apoi captura
 │   │   └── xmi/                                  ✅ UML 2.5.1
 │   │       ├── serialize-xmi.ts                  ✅ dispecer: class / activity / state
 │   │       ├── xmi-writer.ts                     ✅ documentul, escape, id-uri
@@ -425,6 +437,24 @@ src/modules/
 │       ├── tools.css                             ✅ [15] cursoare, forme, redimensionare
 │       ├── new-diagram.css                       ✅ [17] grila de puncte a schițelor
 │       └── mermaid.css                           ✅ [18] grila de puncte a previzualizării
+│
+├── html-export/                                  ✅ [24] workspace-ul / un folder ca o singură pagină HTML
+│   ├── index.ts                                  ✅ useHtmlExport
+│   ├── hooks/useHtmlExport.ts                    ✅ colectare → pagină → export:save; toast-uri cu progres
+│   ├── collect/
+│   │   ├── site-model.ts                         ✅ SiteModel: arbore, fișiere, noduri, muchii, hotspot-uri
+│   │   ├── collect-site.ts                       ✅ citire + desenare secvențială; fișierele eșuate rămân marcate
+│   │   └── compress.ts                           ✅ gzip + base64 (SVG-urile capturate scad de ~20×)
+│   ├── build/
+│   │   ├── build-html.ts                         ✅ documentul final, CSP `default-src 'none'`
+│   │   ├── json-for-script.ts                    ✅ JSON care nu poate închide <script>
+│   │   ├── theme-css.ts                          ✅ tokenurile temei active, rezolvate
+│   │   ├── fonts.ts                              ✅ Inter + JetBrains Mono (latin) ca data: URL, o singură dată
+│   │   └── viewer-icons.ts                       ✅ glifele din registrul aplicației
+│   ├── viewer/                                   ✅ JavaScript simplu, inclus ca text (?raw), fără dependențe
+│   │   ├── util.js, tree.js, node-panel.js, diagram-view.js, document-view.js, search.js, main.js
+│   │   └── viewer.css, viewer-tree.css, viewer-views.css, viewer-panel.css
+│   └── tests/                                    ✅ colectare, pagină, viewer în jsdom, hook
 │
 └── search/                                       ✅ [20] Ctrl+K
     ├── index.ts                                  ✅ GlobalSearch (modalul `command-palette`)

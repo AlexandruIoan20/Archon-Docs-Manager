@@ -1,10 +1,10 @@
-import type { ExportExtension, ArchonDiagram } from '@/core/types'
+import type { DiagramExportExtension, ArchonDiagram } from '@/core/types'
 import { supportsXmi } from './xmi/serialize-xmi'
 
 export interface ExportFormat {
-  id: ExportExtension
+  id: DiagramExportExtension
   label: string
-  extension: `.${ExportExtension}`
+  extension: `.${DiagramExportExtension}`
   isAvailable: (diagram: Pick<ArchonDiagram, 'type' | 'engine'>) => boolean
 }
 
