@@ -32,6 +32,28 @@ export interface SearchResult {
   score: number
 }
 
+/** A file of the index, found by its id (a node's link, a document's linked diagram). */
+export interface IndexedFile {
+  fileId: string
+  relPath: string
+  kind: FileKind
+  title: string
+  diagramType: string | null
+}
+
+/**
+ * Something that points at a file: a diagram node linking to it (`nodeId` set)
+ * or a document listing it among its linked diagrams (`nodeId` null).
+ */
+export interface Backlink {
+  fileId: string
+  relPath: string
+  kind: FileKind
+  fileTitle: string
+  nodeId: string | null
+  nodeLabel: string | null
+}
+
 export interface TagCount {
   tag: string
   count: number

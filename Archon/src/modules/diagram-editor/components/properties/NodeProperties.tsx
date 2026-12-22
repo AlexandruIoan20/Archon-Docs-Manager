@@ -16,6 +16,7 @@ import { isFreeForm } from '../../utils/node-factory'
 import { ColorField } from './ColorField'
 import { DeleteButton } from './DeleteButton'
 import { Field } from './Field'
+import { LinkField } from './LinkField'
 import { NodeIdentity } from './NodeIdentity'
 
 type TextKey = 'label' | 'subtitle' | 'description'
@@ -61,8 +62,14 @@ interface TextFieldProps {
   onChange: (event: { target: { value: string } }) => void
 }
 
-/** One node: identity, name, subtitle, color, description, tags, retry or external, delete. */
-export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element {
+export interface NodePropertiesProps {
+  node: FlowNode
+  tabId: string
+  relPath: string
+}
+
+/** One node: identity, name, subtitle, color, description, tags, link, retry or external, delete. */
+export function NodeProperties({ node, tabId, relPath }: NodePropertiesProps): React.JSX.Element {
   const ids = {
     name: useId(),
     subtitle: useId(),
@@ -136,6 +143,8 @@ export function NodeProperties({ node }: { node: FlowNode }): React.JSX.Element 
           )}
         </>
       )}
+
+      {!separator && <LinkField node={node} tabId={tabId} relPath={relPath} />}
 
       <div className="flex flex-col gap-2.5 border-t border-border pt-3">
         {kind.supportsRetry && (

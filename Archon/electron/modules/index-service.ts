@@ -4,6 +4,7 @@ import type { IndexStatus } from '@/core/types'
 import { closeAll, closeDb, openAppDb, openWorkspaceDb, workspaceDbPath } from './database/db'
 import type { SqliteDatabase } from './database/db'
 import { createIndexer, type Indexer } from './database/indexer'
+import { createLinksRepo, type LinksRepo } from './database/repositories/links.repo'
 import { createProjectsRepo } from './database/repositories/projects.repo'
 import { createSearchRepo, type SearchRepo } from './database/repositories/search.repo'
 import { AppError } from './errors'
@@ -16,6 +17,7 @@ interface ActiveIndex {
   db: SqliteDatabase
   indexer: Indexer
   search: SearchRepo
+  links: LinksRepo
 }
 
 let active: ActiveIndex | null = null
@@ -23,6 +25,19 @@ let active: ActiveIndex | null = null
 const IDLE_STATUS: IndexStatus = { indexing: false, files: 0, skipped: 0, lastSync: null }
 
 const logFailure = (what: string) => (error: unknown) => console.error(`[index] ${what}`, error)
+
+/** Saving a diagram reindexes it at once: one event for a burst of changes is enough. */
+const UPDATED_DEBOUNCE_MS = 80
+let updatedTimer: ReturnType<typeof setTimeout> | null = null
+
+/** Tells the renderer the index changed, so links and backlinks are read again. */
+function announceUpdate(): void {
+  if (updatedTimer) clearTimeout(updatedTimer)
+  updatedTimer = setTimeout(() => {
+    updatedTimer = null
+    broadcast('index:updated', null)
+  }, UPDATED_DEBOUNCE_MS)
+}
 
 function removeDbFiles(path: string): void {
   for (const suffix of ['', '-wal', '-shm']) rmSync(`${path}${suffix}`, { force: true })
@@ -48,9 +63,9 @@ function attach(workspace: OpenWorkspace): Promise<unknown> {
     root: workspace.root,
     onProgress: (progress) => broadcast('index:progress', progress)
   })
-  active = { workspace, db, indexer, search: createSearchRepo(db) }
+  active = { workspace, db, indexer, search: createSearchRepo(db), links: createLinksRepo(db) }
   const sync = indexer.fullSync()
-  sync.catch(logFailure('sync failed'))
+  sync.then(announceUpdate, logFailure('sync failed'))
   return sync
 }
 
@@ -92,7 +107,9 @@ export function startIndexService(): void {
   onWorkspaceFileEvent((event) => {
     // The app's own writes are indexed directly by the fs handlers (`reindexPaths`).
     if (event.own || !active) return
-    void active.indexer.syncPath(event.relPath).catch(logFailure(`update of ${event.relPath}`))
+    void active.indexer
+      .syncPath(event.relPath)
+      .then(announceUpdate, logFailure(`update of ${event.relPath}`))
   })
 }
 
@@ -100,7 +117,9 @@ export function startIndexService(): void {
 export function reindexPaths(...relPaths: string[]): void {
   if (!active) return
   for (const relPath of relPaths) {
-    void active.indexer.syncPath(relPath, true).catch(logFailure(`update of ${relPath}`))
+    void active.indexer
+      .syncPath(relPath, true)
+      .then(announceUpdate, logFailure(`update of ${relPath}`))
   }
 }
 
@@ -110,6 +129,10 @@ export function getIndexStatus(): IndexStatus {
 
 export function getSearchRepo(): SearchRepo {
   return requireIndex().search
+}
+
+export function getLinksRepo(): LinksRepo {
+  return requireIndex().links
 }
 
 /** Deletes the index file and indexes the workspace from scratch. */

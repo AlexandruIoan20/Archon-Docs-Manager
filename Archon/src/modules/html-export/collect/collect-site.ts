@@ -4,16 +4,19 @@ import type {
   FileEntry,
   FolderEntry,
   HtmlExportRenderers,
+  IndexedFile,
   TreeEntry
 } from '@/core/types'
 import { gzipBase64 } from './compress'
+import { SiteLinks } from './site-links'
 import type {
   SiteDiagram,
   SiteDocument,
   SiteEntry,
   SiteFile,
   SiteFolder,
-  SiteModel
+  SiteModel,
+  SiteNode
 } from './site-model'
 
 export interface CollectDeps {
@@ -21,6 +24,8 @@ export interface CollectDeps {
   readDiagram: (relPath: string) => Promise<ArchonDiagram>
   readDocument: (relPath: string) => Promise<ArchonDocument>
   renderers: Pick<HtmlExportRenderers, 'diagram' | 'document'>
+  /** Titles of linked files outside the export, from the index. */
+  resolveFiles?: (fileIds: string[]) => Promise<IndexedFile[]>
   /** Off in tests, where streams are not needed to check the model. */
   compress?: (text: string) => Promise<string>
   onProgress?: (done: number, total: number) => void
@@ -57,7 +62,8 @@ function toSiteTree(folder: FolderEntry, files: FileEntry[]): SiteFolder {
 async function diagramFile(
   file: ArchonDiagram,
   deps: CollectDeps,
-  compress: CollectDeps['compress']
+  compress: CollectDeps['compress'],
+  links: SiteLinks
 ): Promise<SiteDiagram> {
   const drawn = await deps.renderers.diagram(file)
   const svg = drawn.svg === null || !compress ? drawn.svg : await compress(drawn.svg)
@@ -72,25 +78,33 @@ async function diagramFile(
     width: drawn.width,
     height: drawn.height,
     hotspots: drawn.hotspots,
-    nodes: file.data.nodes.map(({ id, type, data }) => ({
-      id,
-      type,
-      label: data.label,
-      subtitle: data.subtitle,
-      description: data.description,
-      tags: data.tags
-    })),
+    nodes: file.data.nodes.map(({ id, type, data }) => {
+      const node: SiteNode = {
+        id,
+        type,
+        label: data.label,
+        subtitle: data.subtitle,
+        description: data.description,
+        tags: data.tags,
+        link: null
+      }
+      if (data.link) links.request([data.link], ([link]) => (node.link = link ?? null))
+      return node
+    }),
     edges: file.data.edges.map(({ source, target, label }) => ({ source, target, label }))
   }
 }
 
-function documentFile(file: ArchonDocument, deps: CollectDeps): SiteDocument {
-  return {
+function documentFile(file: ArchonDocument, deps: CollectDeps, links: SiteLinks): SiteDocument {
+  const doc: SiteDocument = {
     kind: 'document',
     title: file.title,
     tags: file.tags,
-    html: deps.renderers.document(file)
+    html: deps.renderers.document(file),
+    linked: []
   }
+  links.request(file.linkedDiagrams, (linked) => (doc.linked = linked))
+  return doc
 }
 
 /**
@@ -109,15 +123,21 @@ export async function collectSite(
   const tree = toSiteTree(folder, entries)
   const compress = 'compress' in deps ? deps.compress : gzipBase64
   const files: Record<string, SiteFile> = {}
+  const links = new SiteLinks()
   let failed = 0
 
   for (const [index, entry] of entries.entries()) {
     deps.onProgress?.(index, entries.length)
     try {
-      files[entry.relPath] =
+      const file =
         entry.kind === 'ardiag'
-          ? await diagramFile(await deps.readDiagram(entry.relPath), deps, compress)
-          : documentFile(await deps.readDocument(entry.relPath), deps)
+          ? await deps.readDiagram(entry.relPath)
+          : await deps.readDocument(entry.relPath)
+      links.addFile(file.id, entry.relPath, file.title)
+      files[entry.relPath] =
+        'data' in file
+          ? await diagramFile(file, deps, compress, links)
+          : documentFile(file, deps, links)
     } catch (error) {
       failed++
       files[entry.relPath] = {
@@ -127,6 +147,7 @@ export async function collectSite(
       }
     }
   }
+  await links.resolve(deps.resolveFiles)
   deps.onProgress?.(entries.length, entries.length)
 
   const exportedAt = (deps.now?.() ?? new Date()).toISOString()

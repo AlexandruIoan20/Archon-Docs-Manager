@@ -10,6 +10,7 @@ import { wrapped } from '../../utils/text-metrics'
 import { useDiagramStyle } from '../diagram-style'
 import { getNodeSkin } from './node-skin'
 import { NodeHandles } from './NodeHandles'
+import { NodeLinkBadge } from './NodeLinkBadge'
 import { NodeResizeChrome } from './NodeResizeChrome'
 import { NodeSelectionChrome } from './NodeSelectionChrome'
 
@@ -65,6 +66,7 @@ function BaseNodeComponent({ id, type, data, selected }: NodeProps<FlowNode>): R
         <NodeHandles />
         {selected && <NodeSelectionChrome id={id} />}
       </div>
+      <NodeLinkBadge link={data.link} />
     </>
   )
 }

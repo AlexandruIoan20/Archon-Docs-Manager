@@ -55,17 +55,22 @@ AV.diagramView = (function () {
 
   function hotspot(spot) {
     const label = AV.panel.labelOf(view.diagram, spot.id)
+    const node = view.diagram.nodes.find((n) => n.id === spot.id)
+    const target = node && node.link && node.link.path
     const box = AV.el('button', {
-      className: 'av-hotspot',
+      className: target ? 'av-hotspot has-link' : 'av-hotspot',
       attrs: {
         type: 'button',
         'aria-label': label,
-        title: label,
+        title: target ? `${label} · double-click to open ${node.link.title}` : label,
         style: `left:${spot.x}px;top:${spot.y}px;width:${spot.width}px;height:${spot.height}px`
       },
       on: {
         click: () => {
           if (!view.dragged) select(spot.id, false)
+        },
+        dblclick: () => {
+          if (target && !view.dragged) AV.navigate(target, null)
         }
       }
     })

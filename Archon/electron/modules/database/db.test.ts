@@ -54,6 +54,7 @@ describe('runMigrations', () => {
         'doc_links',
         'diagram_nodes',
         'node_tags',
+        'node_links',
         'search_fts'
       ])
     )
@@ -71,10 +72,20 @@ describe('runMigrations', () => {
 
     runMigrations(db, WORKSPACE_MIGRATIONS)
 
-    expect(version(db)).toBe(2)
+    expect(version(db)).toBe(3)
     expect(db.prepare('SELECT COUNT(*) AS n FROM files').get()).toEqual({ n: 0 })
     expect(() => insert('new', 'ardoc')).not.toThrow()
     expect(() => insert('legacy', 'soardoc')).toThrow()
+  })
+
+  it('adds the node links table to an index of version 2', () => {
+    const db = openDatabase(':memory:', WORKSPACE_MIGRATIONS.slice(0, 2))
+    expect(version(db)).toBe(2)
+    runMigrations(db, WORKSPACE_MIGRATIONS)
+    expect(version(db)).toBe(3)
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'node_links'").get()).toEqual({
+      name: 'node_links'
+    })
   })
 })
 

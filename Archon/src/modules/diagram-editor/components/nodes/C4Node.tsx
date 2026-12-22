@@ -10,6 +10,7 @@ import { useDiagramStyle } from '../diagram-style'
 import { c4TypeLine } from './c4-labels'
 import { getNodeSkin } from './node-skin'
 import { NodeHandles } from './NodeHandles'
+import { NodeLinkBadge } from './NodeLinkBadge'
 import { NodeResizeChrome } from './NodeResizeChrome'
 import { NodeSelectionChrome } from './NodeSelectionChrome'
 
@@ -64,6 +65,7 @@ function C4NodeComponent({ id, type, data, selected }: NodeProps<FlowNode>): Rea
         <NodeHandles />
         {selected && <NodeSelectionChrome id={id} />}
       </div>
+      <NodeLinkBadge link={data.link} />
     </>
   )
 }

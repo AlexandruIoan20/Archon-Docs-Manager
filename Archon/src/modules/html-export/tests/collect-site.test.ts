@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { collectSite, findFolder, type CollectDeps } from '../collect/collect-site'
-import { HOTSPOTS, RUNBOOK, TREE, TRIAGE } from './site-fixture'
+import { HOTSPOTS, resolveOutside, RUNBOOK, TREE, TRIAGE } from './site-fixture'
 
 function deps(overrides: Partial<CollectDeps> = {}): CollectDeps {
   return {
@@ -38,7 +38,8 @@ describe('collectSite', () => {
       kind: 'document',
       title: 'Incident runbook',
       tags: ['ir'],
-      html: '<p>Body</p>'
+      html: '<p>Body</p>',
+      linked: [{ path: 'Playbooks/Triage.ardiag', title: 'Phishing triage' }]
     })
     const triage = model.files['Playbooks/Triage.ardiag']
     expect(triage).toMatchObject({
@@ -54,10 +55,28 @@ describe('collectSite', () => {
       label: 'Malicious?',
       subtitle: '',
       description: 'Score >= 70',
-      tags: []
+      tags: [],
+      link: null
     })
     expect(triage.edges).toContainEqual({ source: 'N2', target: 'N3', label: 'yes' })
     expect(onProgress).toHaveBeenLastCalledWith(3, 3)
+  })
+
+  it('turns links into paths, names the files left out, and drops the unknown ones', async () => {
+    const all = await collectSite('', 'SOC', deps({ resolveFiles: resolveOutside }))
+    const triage = all.model.files['Playbooks/Triage.ardiag']
+    if (triage.kind !== 'diagram') throw new Error('expected a diagram')
+    expect(triage.nodes.map((node) => node.link)).toEqual([
+      { path: null, title: 'Mail gateway guide' },
+      null,
+      { path: 'Runbook.ardoc', title: 'Incident runbook' }
+    ])
+
+    // Without the index, a file left out cannot be named: the link goes.
+    const folder = await collectSite('Playbooks', 'SOC', deps())
+    const alone = folder.model.files['Playbooks/Triage.ardiag']
+    if (alone.kind !== 'diagram') throw new Error('expected a diagram')
+    expect(alone.nodes.map((node) => node.link)).toEqual([null, null, null])
   })
 
   it('exports a single folder, with workspace-relative paths', async () => {

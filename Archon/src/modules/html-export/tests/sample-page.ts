@@ -1,14 +1,18 @@
 import { buildHtml } from '../build/build-html'
 import { collectSite } from '../collect/collect-site'
-import { HOTSPOTS, RUNBOOK, TREE, TRIAGE } from './site-fixture'
+import { HOTSPOTS, resolveOutside, RUNBOOK, TREE, TRIAGE } from './site-fixture'
 
-/** A small exported page: one diagram, one failure, one document; the SVG carries a handler to strip. */
+/**
+ * A small exported page: one diagram, one failure, one document, linking to
+ * each other and to a file left out; the SVG carries a handler to strip.
+ */
 export async function samplePage(): Promise<string> {
   const { model } = await collectSite('', 'SOC <Demo>', {
     readTree: () => Promise.resolve(TREE),
     readDiagram: (path) =>
       path.endsWith('Broken.ardiag') ? Promise.reject(new Error('bad')) : Promise.resolve(TRIAGE),
     readDocument: () => Promise.resolve(RUNBOOK),
+    resolveFiles: resolveOutside,
     renderers: {
       diagram: () =>
         Promise.resolve({

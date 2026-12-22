@@ -8,7 +8,14 @@ import type { CreateDiagramOptions, ArchonDiagram } from './diagram.types'
 import type { ExportPdfRequest, ExportSaveRequest, ExportSaveResult } from './export.types'
 import type { ArchonDocument } from './document.types'
 import type { Result } from './result.types'
-import type { IndexProgress, IndexStatus, SearchResult, TagCount } from './search.types'
+import type {
+  Backlink,
+  IndexedFile,
+  IndexProgress,
+  IndexStatus,
+  SearchResult,
+  TagCount
+} from './search.types'
 import type { AppSettings, ResolvedTheme, SettingsPatch } from './settings.types'
 import type { FolderEntry, WorkspaceInfo, WorkspaceSettings } from './workspace.types'
 
@@ -105,6 +112,10 @@ export interface IpcInvokeContract {
   'index:rebuild': { args: []; result: Result<IndexStatus> }
   /** Every tag in the workspace (files and nodes), most used first. */
   'index:list-tags': { args: []; result: Result<TagCount[]> }
+  /** The files with these ids that are in the index; unknown ids are left out (plan 25). */
+  'index:resolve-files': { args: [fileIds: string[]]; result: Result<IndexedFile[]> }
+  /** The nodes and documents that link to the file at `relPath` (plan 25). */
+  'index:backlinks': { args: [relPath: string]; result: Result<Backlink[]> }
   /** Full-text search; `limit` defaults to `SEARCH_DEFAULT_LIMIT`. */
   'search:query': { args: [text: string, limit?: number]; result: Result<SearchResult[]> }
 
@@ -133,6 +144,8 @@ export interface IpcEventContract {
   'app:before-quit': null
   /** Full sync progress; `idle` once it is done. */
   'index:progress': IndexProgress
+  /** The index changed (a file was indexed again, a sync ended): links may have moved. */
+  'index:updated': null
 }
 
 export type IpcEvent = keyof IpcEventContract

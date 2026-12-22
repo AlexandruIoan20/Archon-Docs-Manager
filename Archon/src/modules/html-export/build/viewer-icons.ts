@@ -11,6 +11,7 @@ export const VIEWER_ICONS: Record<string, readonly IconPath[]> = {
   plus: ICON_PATHS.plus,
   search: ICON_PATHS.search,
   alert: ICON_PATHS.alert,
+  link: ICON_PATHS.link,
   minus: ['M5 12h14'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   fit: [

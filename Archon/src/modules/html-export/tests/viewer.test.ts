@@ -102,6 +102,40 @@ describe('workspace viewer', () => {
     expect(texts(win, '.av-result span')).toContain('Incident runbook')
   })
 
+  it('opens what a node links to, from its panel or by double-click', async () => {
+    const win = await open('#/Playbooks/Triage.ardiag?node=N3')
+    const opens = win.document.querySelector<HTMLElement>(
+      '.av-panel .av-link[title="Open Incident runbook"]'
+    )!
+    opens.click()
+    await settle(win)
+    expect(win.location.hash).toBe('#/Runbook.ardoc')
+
+    win.location.hash = '#/Playbooks/Triage.ardiag?node=N1'
+    await settle(win)
+    expect(win.document.querySelector('.av-panel .av-link.is-outside')?.textContent).toBe(
+      'Mail gateway guidenot exported'
+    )
+    hotspot(win, 'Isolate host').dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true }))
+    await settle(win)
+    expect(win.location.hash).toBe('#/Runbook.ardoc')
+  })
+
+  it('shows what links to a file, and goes back to the node that does', async () => {
+    const win = await open('#/Runbook.ardoc')
+    const bars = win.document.querySelectorAll('.av-used-in')
+    expect(bars[0].getAttribute('aria-label')).toBe('Used in')
+    expect(bars[0].textContent).toBe('Used inPhishing triageIsolate host')
+    expect(bars[1].textContent).toBe('DiagramsPhishing triage')
+    bars[0].querySelector<HTMLElement>('.av-link')!.click()
+    await settle(win)
+    expect(win.location.hash).toBe('#/Playbooks/Triage.ardiag?node=N3')
+    expect(win.document.querySelector('.av-panel h2')?.textContent).toBe('Isolate host')
+    expect(win.document.querySelector('.av-view-head .av-used-in')?.textContent).toBe(
+      'Used inIncident runbook'
+    )
+  })
+
   it('reads documents, and says which files could not be exported', async () => {
     const win = await open('#/Runbook.ardoc')
     expect(win.document.querySelector('.doc-title')?.textContent).toBe('Incident runbook')

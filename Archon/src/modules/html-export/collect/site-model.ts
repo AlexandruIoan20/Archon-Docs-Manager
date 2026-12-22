@@ -30,6 +30,13 @@ export interface SiteLeaf {
 
 export type SiteEntry = SiteFolder | SiteLeaf
 
+/** A file a node or document links to (plan 25). */
+export interface SiteLink {
+  /** Its key in `files`; `null` when it was not part of this export. */
+  path: string | null
+  title: string
+}
+
 export interface SiteNode {
   id: string
   type: string
@@ -37,6 +44,7 @@ export interface SiteNode {
   subtitle: string
   description: string
   tags: string[]
+  link: SiteLink | null
 }
 
 export interface SiteEdge {
@@ -67,6 +75,8 @@ export interface SiteDocument {
   tags: string[]
   /** Sanitized body HTML (`documentToHtml`). */
   html: string
+  /** Its linked diagrams. */
+  linked: SiteLink[]
 }
 
 export interface SiteFailure {

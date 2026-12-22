@@ -78,3 +78,48 @@
     box-shadow: var(--shadow-menu);
   }
 }
+
+/* Links between files (plan 25): „Opens” in the panel, „Used in” under titles. */
+.av-hint {
+  margin: 4px 6px 0;
+  font-size: 11px;
+}
+.av-link svg {
+  flex: none;
+  align-self: center;
+  color: var(--text3);
+}
+.av-link.is-outside {
+  cursor: default;
+}
+.av-link.is-outside:hover {
+  background: none;
+}
+.av-used-in {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 12px;
+}
+.av-used-in .av-link {
+  width: auto;
+}
+.av-doc .av-used-in {
+  margin: -12px 0 16px;
+}
+.av-hotspot.has-link::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+.av-hotspot.has-link:hover::after {
+  opacity: 1;
+}

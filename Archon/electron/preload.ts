@@ -22,6 +22,7 @@ const SUBSCRIBABLE_EVENTS: Record<IpcEvent, true> = {
   'system:theme-changed': true,
   'workspace:tree-changed': true,
   'index:progress': true,
+  'index:updated': true,
   'app:before-quit': true
 }
 const ALLOWED_EVENTS = new Set<string>(Object.keys(SUBSCRIBABLE_EVENTS))
@@ -92,7 +93,9 @@ const api: ArchonApi = {
   index: {
     getStatus: () => invoke('index:get-status'),
     rebuild: () => invoke('index:rebuild'),
-    listTags: () => invoke('index:list-tags')
+    listTags: () => invoke('index:list-tags'),
+    resolveFiles: (fileIds) => invoke('index:resolve-files', fileIds),
+    backlinks: (relPath) => invoke('index:backlinks', relPath)
   },
   search: {
     query: (text, limit) => invoke('search:query', text, limit)

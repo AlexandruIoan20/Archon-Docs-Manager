@@ -65,7 +65,14 @@ export type {
   CatalogDiagramType,
   UmlDiagramType
 } from './diagram.types'
-export type { IndexProgress, IndexStatus, SearchResult, TagCount } from './search.types'
+export type {
+  Backlink,
+  IndexedFile,
+  IndexProgress,
+  IndexStatus,
+  SearchResult,
+  TagCount
+} from './search.types'
 export type {
   DiagramExportExtension,
   ExportExtension,

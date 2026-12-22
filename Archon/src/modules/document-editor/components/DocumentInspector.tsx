@@ -1,10 +1,12 @@
 import { useId } from 'react'
 import type { EditorSlotProps } from '@/core/types'
 import { openSearchPalette } from '@/store'
-import { Button, EmptyState, SectionLabel, TagInput } from '@/shared/components/ui'
+import { UsedInSection } from '@/shared/components/links'
+import { Button, SectionLabel, TagInput } from '@/shared/components/ui'
 import { useDocumentEditorStore, useDocumentSession } from '../store/document-editor.store'
+import { LinkedDiagrams } from './LinkedDiagrams'
 
-/** Tags and linked diagrams of the document, in the right panel. */
+/** Tags, linked diagrams and what links here (plan 25), in the right panel. */
 export function DocumentInspector({ tab }: EditorSlotProps): React.JSX.Element | null {
   const tagsId = useId()
   const session = useDocumentSession(tab.tabId)
@@ -15,6 +17,11 @@ export function DocumentInspector({ tab }: EditorSlotProps): React.JSX.Element |
     session.changed()
   }
 
+  const setLinked = (linkedDiagrams: string[]): void => {
+    useDocumentEditorStore.getState().patch(tab.tabId, { linkedDiagrams })
+    session.changed()
+  }
+
   // Pick a diagram in the palette, filtered on `.ardiag`; its id goes in the list.
   const linkDiagram = (): void =>
     openSearchPalette({
@@ -22,11 +29,7 @@ export function DocumentInspector({ tab }: EditorSlotProps): React.JSX.Element |
       placeholder: 'Link a diagram…',
       onPick: (result) => {
         const current = useDocumentEditorStore.getState().sessions[tab.tabId]?.linkedDiagrams ?? []
-        if (current.includes(result.fileId)) return
-        useDocumentEditorStore
-          .getState()
-          .patch(tab.tabId, { linkedDiagrams: [...current, result.fileId] })
-        session.changed()
+        if (!current.includes(result.fileId)) setLinked([...current, result.fileId])
       }
     })
 
@@ -48,18 +51,12 @@ export function DocumentInspector({ tab }: EditorSlotProps): React.JSX.Element |
             Link diagram
           </Button>
         </div>
-        {session.linkedDiagrams.length === 0 ? (
-          <EmptyState className="text-left">No linked diagrams yet.</EmptyState>
-        ) : (
-          <ul className="flex flex-col gap-1 font-mono text-[11px] text-fg-muted">
-            {session.linkedDiagrams.map((id) => (
-              <li key={id} className="truncate" title={id}>
-                {id}
-              </li>
-            ))}
-          </ul>
-        )}
+        <LinkedDiagrams
+          ids={session.linkedDiagrams}
+          onUnlink={(id) => setLinked(session.linkedDiagrams.filter((other) => other !== id))}
+        />
       </section>
+      <UsedInSection relPath={tab.filePath} />
     </div>
   )
 }

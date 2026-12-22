@@ -77,7 +77,12 @@ export const diagramNodeDataSchema = z.looseObject({
   strokeWidth: z.number().positive().nullable().default(null),
   fontSize: z.number().positive().nullable().default(null),
   /** C4: a person or system outside the one being described (drawn grey). */
-  external: z.boolean().default(false)
+  external: z.boolean().default(false),
+  /**
+   * The id of a diagram or document this node opens (plan 25): its zoomed-in
+   * view, sub-playbook or runbook. An id, so renaming or moving the file keeps it.
+   */
+  link: z.string().min(1).nullable().default(null)
 })
 
 /** Same shape as a React Flow node (`id` / `type` / `position` / `data`). */

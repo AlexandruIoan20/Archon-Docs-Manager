@@ -58,3 +58,36 @@
   color: #fff;
   cursor: pointer;
 }
+
+/*
+ * A node linking to a file (plan 25): a round badge on its top edge, near the
+ * right, clear of the corner resize grip and of the top connection handle.
+ */
+.ar-node-link {
+  position: absolute;
+  top: -9px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.ar-node-link:hover,
+.ar-node-link:focus-visible {
+  background: var(--accent-soft);
+}
+
+.ar-node-link--broken {
+  border-color: var(--danger);
+  color: var(--danger);
+}
