@@ -1,8 +1,10 @@
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { EntryRef } from '@/core/types'
+import { fileKindFromPath } from '@/core/constants/file-extensions'
+import { saveTab } from '@/core/editor/save-registry'
 import { ipcClient } from '@/core/ipc/ipc-client'
-import { baseName, parentPath } from '@/core/utils/rel-path'
+import { baseName, isSameOrInside, parentPath } from '@/core/utils/rel-path'
 import { useEditorStore, useUiStore, useWorkspaceStore } from '@/store'
 import { treeQueryKey } from './useWorkspace'
 
@@ -11,7 +13,11 @@ export interface FileActions {
   newFolder: () => Promise<void>
   /** Rejects with the `IpcError`, so an inline editor can show it. */
   rename: (relPath: string, newName: string) => Promise<EntryRef>
-  move: (relPath: string, targetFolderRel: string) => Promise<EntryRef>
+  /** These three confirm or report with a toast; `null` when it failed. */
+  move: (relPath: string, targetFolderRel: string) => Promise<EntryRef | null>
+  copy: (relPath: string, targetFolderRel: string) => Promise<EntryRef | null>
+  /** A copy next to the original (`<name> copy`). */
+  duplicate: (relPath: string) => Promise<EntryRef | null>
   remove: (relPath: string) => Promise<void>
 }
 
@@ -19,6 +25,24 @@ export interface FileActions {
 function folderLabel(relPath: string): string {
   const parent = parentPath(relPath)
   return `${parent || (useWorkspaceStore.getState().current?.rootName ?? '')}/`
+}
+
+/** The name as the tree shows it: files without their extension. */
+function shownName(name: string): string {
+  return fileKindFromPath(name) ? name.slice(0, name.lastIndexOf('.')) : name
+}
+
+/**
+ * Writes the pending edits of open files at or under `relPath` before it moves:
+ * an autosave that ran afterwards would write to the old path.
+ */
+async function saveTabsUnder(relPath: string): Promise<void> {
+  const dirty = useEditorStore
+    .getState()
+    .tabs.filter((tab) => tab.dirty && isSameOrInside(tab.relPath, relPath))
+  for (const tab of dirty) {
+    if (!(await saveTab(tab.id))) throw new Error(`Could not save “${tab.title}” first`)
+  }
 }
 
 /**
@@ -71,6 +95,7 @@ export function useFileActions(): FileActions {
 
   const relocate = useCallback(
     async (relPath: string, run: () => Promise<EntryRef>): Promise<EntryRef> => {
+      await saveTabsUnder(relPath)
       const moved = await run()
       useWorkspaceStore.getState().remapPaths(relPath, moved.relPath)
       useEditorStore.getState().renameTabPath(relPath, moved.relPath)
@@ -86,11 +111,55 @@ export function useFileActions(): FileActions {
     [relocate]
   )
 
+  /** Runs a move or copy into `target`, which is expanded so the result shows. */
+  const transfer = useCallback(
+    async (
+      target: string,
+      run: () => Promise<EntryRef>,
+      done: (result: EntryRef) => string
+    ): Promise<EntryRef | null> => {
+      const { notify } = useUiStore.getState()
+      try {
+        const result = await run()
+        if (target) useWorkspaceStore.getState().setExpanded(target, true)
+        notify(done(result))
+        return result
+      } catch (error) {
+        notify((error as Error).message, 'error')
+        return null
+      }
+    },
+    []
+  )
+
   const move = useCallback(
     (relPath: string, target: string) =>
-      relocate(relPath, () => ipcClient.fs.move(relPath, target)),
-    [relocate]
+      transfer(
+        target,
+        () => relocate(relPath, () => ipcClient.fs.move(relPath, target)),
+        (moved) => `Moved to ${folderLabel(moved.relPath)}`
+      ),
+    [relocate, transfer]
   )
+
+  const copy = useCallback(
+    (relPath: string, target: string) =>
+      transfer(
+        target,
+        async () => {
+          const copied = await ipcClient.fs.copy(relPath, target)
+          await refreshTree()
+          return copied
+        },
+        (copied) =>
+          parentPath(relPath) === target
+            ? `Duplicated as ${shownName(copied.name)}`
+            : `Copied to ${folderLabel(copied.relPath)}`
+      ),
+    [refreshTree, transfer]
+  )
+
+  const duplicate = useCallback((relPath: string) => copy(relPath, parentPath(relPath)), [copy])
 
   const remove = useCallback(
     async (relPath: string) => {
@@ -109,5 +178,5 @@ export function useFileActions(): FileActions {
     [refreshTree]
   )
 
-  return { newDocument, newFolder, rename, move, remove }
+  return { newDocument, newFolder, rename, move, copy, duplicate, remove }
 }

@@ -26,6 +26,8 @@ export interface ArchonApi {
     toggleMaximize: () => Promise<void>
     close: () => Promise<void>
     isMaximized: () => Promise<boolean>
+    toggleFullScreen: () => Promise<void>
+    isFullScreen: () => Promise<boolean>
     setTitleBarColors: (colors: TitleBarColors) => Promise<void>
     setZoom: (factor: number) => Promise<void>
   }
@@ -56,6 +58,7 @@ export interface ArchonApi {
     writeDiagram: (relPath: string, diagram: ArchonDiagram) => Promise<Result<ArchonDiagram>>
     rename: (relPath: string, newName: string) => Promise<Result<EntryRef>>
     move: (relPath: string, targetFolderRel: string) => Promise<Result<EntryRef>>
+    copy: (relPath: string, targetFolderRel: string) => Promise<Result<EntryRef>>
     delete: (relPath: string) => Promise<Result<null>>
   }
   index: {

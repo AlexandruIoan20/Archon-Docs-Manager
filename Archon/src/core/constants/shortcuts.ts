@@ -100,10 +100,22 @@ export const SHORTCUTS = [
     description: 'Reset zoom',
     whileTyping: true
   },
+  {
+    id: 'window.fullscreen',
+    keys: ['f11'],
+    scope: 'global',
+    description: 'Toggle full screen',
+    whileTyping: true
+  },
   // File tree (on a focused row)
   { id: 'tree.open', keys: ['enter'], scope: 'tree', description: 'Open, or expand a folder' },
   { id: 'tree.rename', keys: ['f2'], scope: 'tree', description: 'Rename' },
   { id: 'tree.delete', keys: ['delete', 'backspace'], scope: 'tree', description: 'Move to trash' },
+  { id: 'tree.cut', keys: ['mod+x'], scope: 'tree', description: 'Cut, to move with Paste' },
+  { id: 'tree.copy', keys: ['mod+c'], scope: 'tree', description: 'Copy' },
+  { id: 'tree.paste', keys: ['mod+v'], scope: 'tree', description: 'Paste into the folder' },
+  { id: 'tree.duplicate', keys: ['mod+d'], scope: 'tree', description: 'Duplicate' },
+  { id: 'tree.cancel', keys: ['escape'], scope: 'tree', description: 'Cancel Cut / Copy' },
   // Diagram canvas
   tool('select', 'v', 'Select'),
   tool('pan', 'h', 'Pan'),

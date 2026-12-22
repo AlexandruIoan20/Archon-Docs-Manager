@@ -77,6 +77,8 @@ export function createArchonApiMock(options: ArchonApiMockOptions = {}): ArchonA
       toggleMaximize: resolved(undefined),
       close: resolved(undefined),
       isMaximized: resolved(false),
+      toggleFullScreen: resolved(undefined),
+      isFullScreen: resolved(false),
       setTitleBarColors: resolved(undefined),
       setZoom: resolved(undefined)
     },

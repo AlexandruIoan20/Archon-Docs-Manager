@@ -96,6 +96,7 @@ electron/
 ├── preload.ts                     ✅ contextBridge: ArchonApi (app, window, on); whitelist de evenimente [03]
 └── modules/
     ├── window-manager.ts          ✅ BrowserWindow securizat, ramă per platformă, emite maximized-changed [03]
+    │                                 emite fullscreen-changed (F11 sau butonul verde de pe macOS)
     │                                 [05*] fundal după tema salvată, bounds + maximized + zoom restaurate, fără pinch-zoom
     ├── window-bounds.ts           ✅ funcție pură resolveInitialBounds (min 720×480, 90% workArea) [03]
     │                                 [05*] bounds salvate, folosite doar dacă ≥ 50% sunt pe un ecran conectat
@@ -108,10 +109,11 @@ electron/
     │   ├── app.handler.ts         ✅ app:get-info
     │   ├── window.handler.ts      ✅ window:minimize / toggle-maximize / close / is-maximized / set-titlebar-colors [03]
     │   │                             [05*] window:set-zoom (validat 0.8–1.5)
+    │   │                             window:toggle-fullscreen / is-fullscreen (F11)
     │   ├── settings.handler.ts    ✅ [05] settings:get / update, system:get-theme, evenimentul system:theme-changed
     │   ├── workspace.handler.ts      [07] creare / deschidere workspace, evenimente watcher
-    │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere
-    │   ├── db.handler.ts          ✅ [10] index:get-status / rebuild / list-tags, search:query   [25] index:resolve-files, index:backlinks
+    │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere; [26] fs:copy
+    │   ├── db.handler.ts          ✅ [10] index:get-status / rebuild / list-tags, search:query
     │   └── export.handler.ts      ✅ [19] export:save, export:pdf-from-svg
     ├── settings/
     │   ├── index.ts               ✅ [05] getSettingsStore() → userData/settings.json
@@ -124,6 +126,7 @@ electron/
     │   ├── writer.ts                 [07] scriere atomică
     │   ├── watcher.ts                [07] chokidar → evenimente către renderer
     │   ├── entries.ts                [09] arbore de fișiere / foldere
+    │   ├── copy.ts                ✅ [26] copiere fișier / folder, id-uri noi, nume „<nume> copy”
     │   ├── documents.ts              [09] operații .ardoc
     │   ├── diagrams.ts               [09] operații .ardiag
     │   └── naming.ts                 [09] nume unice, sanitizare
@@ -238,7 +241,8 @@ src/modules/
 │   │   ├── WorkspaceSidebar.tsx                  [08]
 │   │   ├── WorkspaceHeader.tsx                   [08]
 │   │   ├── SidebarTabs.tsx                       [08] Files / Diagrams
-│   │   ├── NewMenu.tsx                           [08] split-button „New”; [17] deschide dialogul
+│   │   ├── NewButtons.tsx                        [08] butoanele „New” (diagramă, document, folder)
+│   │   ├── RootDropZone.tsx                      ✅ [26] banda „Drop into <root>/” în locul butoanelor, cât timp tragi
 │   │   ├── FileTree.tsx                          [08] listă virtualizată
 │   │   ├── FileTreeNode.tsx                      [08]
 │   │   ├── TreeGuides.tsx                        [08] liniile de ghidaj
@@ -249,10 +253,13 @@ src/modules/
 │   ├── hooks/
 │   │   ├── useWorkspace.ts                       [07]
 │   │   ├── useFileActions.ts                     [09] (crearea de diagrame e în useCreateDiagram [17])
-│   │   └── useTreeKeyboard.ts                    [08] săgeți; Enter / F2 / Delete din registru [20]
+│   │   ├── useTreeKeyboard.ts                    [08] săgeți; Enter / F2 / Delete din registru [20]; Ctrl+X/C/V/D, Esc [26]
+│   │   ├── useTreeDrag.ts                        ✅ [26] drag & drop HTML5: țintă, evidențiere, deschidere la hover
+│   │   └── useTreeTransfer.ts                    ✅ [26] Cut / Copy / Paste / Duplicate, clipboard intern
 │   └── utils/
 │       ├── flatten-tree.ts                       [08]
-│       └── tree-menu-items.ts                    ✅ [20] New… (în folder) / Rename / Reveal / Copy path / Delete
+│       ├── transfer-rules.ts                     ✅ [26] unde ajunge un drop / paste și ce e refuzat
+│       └── tree-menu-items.ts                    ✅ [20] New… / Cut / Copy / Paste / Duplicate [26] / Rename / Reveal / Copy path / Delete; meniul zonei goale [26]
 │
 ├── editor/                                       ✅ [11] tab system + EditorPane
 │   ├── index.ts                                  ✅
@@ -518,7 +525,7 @@ src/shared/
 │       ├── TitleBar.tsx           ✅ [03] sloturi toolbar / actions, densitate, rezervări per OS
 │       ├── title-bar/             ✅ [03]
 │       │   ├── BrandMark.tsx          pătrat accent + APP_NAME (compact → tooltip)
-│       │   ├── WindowControls.tsx     doar Linux: minimize / maximize-restore / close
+│       │   ├── WindowControls.tsx     doar Linux: minimize / maximize-restore / close; în full screen, exit full screen
 │       │   ├── ThemeToggleButton.tsx  doar UI; legat de useTheme în App.tsx [05]
 │       │   ├── TitleBarDensityContext.tsx  context + useTitleBarDensity()
 │       │   ├── title-bar-density.ts   funcție pură, cu histerezis
@@ -542,6 +549,7 @@ src/shared/
 │   ├── useEscape.ts               ✅
 │   ├── useFloatingPosition.ts     ✅
 │   ├── usePlatform.ts             ✅ [03] platforma din app:get-info (staleTime: Infinity)
+│   ├── useFullScreen.ts           ✅ fereastra e în full screen (window:fullscreen-changed)
 │   ├── useWindowSize.ts           ✅ [04] grupat pe requestAnimationFrame
 │   ├── usePanelLayout.ts          ✅ [04] fereastră + store → PanelLayout; închide cererile de sertar expirate
 │   ├── usePanelResize.ts          ✅ [04] legătura mâner ↔ ui.store

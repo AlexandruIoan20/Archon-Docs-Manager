@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Icon } from '@/shared/components/icons'
 import { cn } from '@/shared/utils/cn'
-import { MAX_ZOOM, MIN_ZOOM, stepZoom } from '../../utils/zoom'
+import { CANVAS_ZOOM, stepZoom, type ZoomLimits } from '../../utils/zoom'
 
 export interface ZoomBarProps {
   zoom: number
@@ -9,13 +9,21 @@ export interface ZoomBarProps {
   /** Extra buttons after „+” (the minimap toggle). */
   children?: ReactNode
   className?: string
+  /** The zoom range; the canvas's 30%–200% unless given. */
+  limits?: ZoomLimits
 }
 
 export const ZOOM_BAR_BUTTON =
   'inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-fg-muted hover:bg-surface-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40'
 
-/** − / percentage / +, 30%–200% in 10% steps: the canvas and the Mermaid preview. */
-export function ZoomBar({ zoom, onZoom, children, className }: ZoomBarProps): React.JSX.Element {
+/** − / percentage / +, stepped within `limits`: the canvas and the Mermaid preview. */
+export function ZoomBar({
+  zoom,
+  onZoom,
+  children,
+  className,
+  limits = CANVAS_ZOOM
+}: ZoomBarProps): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -27,8 +35,8 @@ export function ZoomBar({ zoom, onZoom, children, className }: ZoomBarProps): Re
         type="button"
         aria-label="Zoom out"
         className={ZOOM_BAR_BUTTON}
-        disabled={zoom <= MIN_ZOOM + 1e-6}
-        onClick={() => onZoom(stepZoom(zoom, -1))}
+        disabled={zoom <= limits.min + 1e-6}
+        onClick={() => onZoom(stepZoom(zoom, -1, limits))}
       >
         <Icon name="winMinimize" size={13} />
       </button>
@@ -45,8 +53,8 @@ export function ZoomBar({ zoom, onZoom, children, className }: ZoomBarProps): Re
         type="button"
         aria-label="Zoom in"
         className={ZOOM_BAR_BUTTON}
-        disabled={zoom >= MAX_ZOOM - 1e-6}
-        onClick={() => onZoom(stepZoom(zoom, 1))}
+        disabled={zoom >= limits.max - 1e-6}
+        onClick={() => onZoom(stepZoom(zoom, 1, limits))}
       >
         <Icon name="plus" size={13} />
       </button>

@@ -43,6 +43,13 @@ export function registerWindowHandlers(): void {
 
   handle('window:is-maximized', (event) => senderWindow(event).isMaximized())
 
+  handle('window:toggle-fullscreen', (event) => {
+    const window = senderWindow(event)
+    window.setFullScreen(!window.isFullScreen())
+  })
+
+  handle('window:is-fullscreen', (event) => senderWindow(event).isFullScreen())
+
   handle('window:set-titlebar-colors', (event, colors) => {
     assertTitleBarColors(colors)
     // Only Windows draws native controls over our bar; elsewhere this is a no-op.

@@ -52,6 +52,9 @@ export interface IpcInvokeContract {
   'window:toggle-maximize': { args: []; result: void }
   'window:close': { args: []; result: void }
   'window:is-maximized': { args: []; result: boolean }
+  /** F11: the window fills the screen, without the OS's bars. */
+  'window:toggle-fullscreen': { args: []; result: void }
+  'window:is-fullscreen': { args: []; result: boolean }
   'window:set-titlebar-colors': { args: [colors: TitleBarColors]; result: void }
   /** Interface zoom factor, 0.8–1.5. */
   'window:set-zoom': { args: [factor: number]; result: void }
@@ -98,6 +101,8 @@ export interface IpcInvokeContract {
   /** Files keep their extension; `newName` is the name shown in the tree. */
   'fs:rename': { args: [relPath: string, newName: string]; result: Result<EntryRef> }
   'fs:move': { args: [relPath: string, targetFolderRel: string]; result: Result<EntryRef> }
+  /** A taken name becomes `<name> copy`; app files in the copy get new ids. */
+  'fs:copy': { args: [relPath: string, targetFolderRel: string]; result: Result<EntryRef> }
   /** Moves the entry to the system trash. */
   'fs:delete': { args: [relPath: string]; result: Result<null> }
 
@@ -127,6 +132,7 @@ export type IpcResult<C extends IpcChannel> = IpcInvokeContract[C]['result']
 /** Main → renderer push events (`webContents.send`), keyed by event name. */
 export interface IpcEventContract {
   'window:maximized-changed': boolean
+  'window:fullscreen-changed': boolean
   /** The OS switched between dark and light. */
   'system:theme-changed': ResolvedTheme
   /** Files changed on disk (debounced); the tree must be read again. */

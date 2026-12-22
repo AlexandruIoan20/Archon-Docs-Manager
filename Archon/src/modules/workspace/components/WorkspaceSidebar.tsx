@@ -1,17 +1,22 @@
-import { useMemo } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import { ipcClient } from '@/core/ipc/ipc-client'
 import { selectActivePath, useEditorStore, useUiStore, useWorkspaceStore } from '@/store'
 import { useContextMenu } from '@/shared/components/ui'
 import { copyText } from '@/shared/utils/copy-text'
 import { shortcutLabel } from '@/shared/utils/platform'
 import { usePlatform } from '@/shared/hooks/usePlatform'
+import { cn } from '@/shared/utils/cn'
 import { useFileActions } from '../hooks/useFileActions'
+import { useTreeDrag } from '../hooks/useTreeDrag'
+import { useTreeTransfer } from '../hooks/useTreeTransfer'
 import { useWorkspaceActions, useWorkspaceTree } from '../hooks/useWorkspace'
 import { flattenTree, type TreeRow } from '../utils/flatten-tree'
-import { treeMenuItems, type TreeMenuActions } from '../utils/tree-menu-items'
+import { rootMenuItems, treeMenuItems, type TreeMenuActions } from '../utils/tree-menu-items'
+import { folderOf } from '../utils/transfer-rules'
 import { FileTree } from './FileTree'
 import { InlineRename } from './InlineRename'
-import { NewMenu } from './NewMenu'
+import { NewButtons } from './NewButtons'
+import { RootDropZone } from './RootDropZone'
 import { SidebarFooter } from './SidebarFooter'
 import { SidebarTabs } from './SidebarTabs'
 import { WorkspaceHeader } from './WorkspaceHeader'
@@ -36,11 +41,17 @@ export function WorkspaceSidebar({
   const sideTab = useWorkspaceStore((s) => s.sideTab)
   const query = useWorkspaceStore((s) => s.query)
   const renaming = useWorkspaceStore((s) => s.renaming)
+  const clipboard = useWorkspaceStore((s) => s.clipboard)
   const store = useWorkspaceStore.getState()
   const activePath = useEditorStore(selectActivePath)
   const { openModal, closeOverlays } = useUiStore.getState()
   const actions = useWorkspaceActions()
   const files = useFileActions()
+  const transfer = useTreeTransfer(files)
+  const drag = useTreeDrag({
+    onTransfer: transfer.transfer,
+    onExpand: (relPath) => store.setExpanded(relPath, true)
+  })
   const { tree, isLoading } = useWorkspaceTree()
   const contextMenu = useContextMenu()
   const platform = usePlatform()
@@ -81,6 +92,11 @@ export function WorkspaceSidebar({
     newDocument: (folder) => inFolder(folder, () => void files.newDocument()),
     newDiagram: (folder) => inFolder(folder, onNewDiagram),
     newFolder: (folder) => inFolder(folder, () => void files.newFolder()),
+    cut: transfer.cut,
+    copy: transfer.copy,
+    paste: (folder) => void transfer.paste(folder),
+    canPaste: clipboard !== null,
+    duplicate: transfer.duplicate,
     rename: (row) => store.setRenaming(row.entry.relPath),
     reveal: (row) => {
       ipcClient.workspace
@@ -91,6 +107,12 @@ export function WorkspaceSidebar({
     exportHtml: onExportHtml,
     remove: requestDelete,
     keys: (id) => shortcutLabel(platform, id)
+  }
+
+  /** Right click on the tree's empty space; rows open their own menu. */
+  const openRootMenu = (event: MouseEvent<HTMLDivElement>): void => {
+    if (event.target instanceof Element && event.target.closest('[role="treeitem"]')) return
+    contextMenu.open(event, rootMenuItems(menuActions), workspace.rootName)
   }
 
   const renderName = (row: TreeRow): React.JSX.Element | undefined =>
@@ -110,12 +132,29 @@ export function WorkspaceSidebar({
         onExportHtml={() => onExportHtml('')}
       />
       <SidebarTabs value={sideTab} onChange={store.setSideTab} />
-      <NewMenu
-        onNewDiagram={onNewDiagram}
-        onNewDocument={() => void files.newDocument()}
-        onNewFolder={() => void files.newFolder()}
-      />
-      <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2">
+      {drag.source ? (
+        <RootDropZone
+          rootName={workspace.rootName}
+          active={drag.overFolder === ''}
+          {...drag.rootProps}
+        />
+      ) : (
+        <NewButtons
+          onNewDiagram={onNewDiagram}
+          onNewDocument={() => void files.newDocument()}
+          onNewFolder={() => void files.newFolder()}
+        />
+      )}
+      {/* The empty space below the rows is the root: drops and right clicks there land in it. */}
+      <div
+        data-testid="tree-scroll"
+        className={cn(
+          'min-h-0 flex-1 overflow-auto rounded-sm px-1.5 pb-2',
+          drag.overFolder === '' && 'shadow-[inset_0_0_0_1px_var(--accent)]'
+        )}
+        onContextMenu={openRootMenu}
+        {...drag.rootProps}
+      >
         {isLoading ? (
           <p className="px-2.5 py-5 text-center text-[12px] text-fg-subtle">Loading…</p>
         ) : (
@@ -127,6 +166,13 @@ export function WorkspaceSidebar({
             onRename={(row) => store.setRenaming(row.entry.relPath)}
             onDelete={requestDelete}
             renderName={renderName}
+            drag={drag}
+            cutPath={clipboard?.mode === 'cut' ? clipboard.relPath : null}
+            onCut={transfer.cut}
+            onCopy={transfer.copy}
+            onPaste={(row) => void transfer.paste(folderOf(row))}
+            onDuplicate={transfer.duplicate}
+            onCancelClipboard={transfer.cancel}
             onContextMenu={(row, event) =>
               contextMenu.open(
                 event,

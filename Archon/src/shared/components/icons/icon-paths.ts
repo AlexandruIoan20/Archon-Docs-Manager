@@ -102,6 +102,8 @@ export const ICON_PATHS = {
   logo: ['M12 3 4 20h16L12 3Z', 'M8.6 14h6.8'],
   winMinimize: ['M5 12h14'],
   winMaximize: [roundedRect(5, 5, 14, 14, 1)],
+  /** Four corners pointing in: leave full screen. */
+  winExitFullScreen: ['M9 4v5H4', 'M15 4v5h5', 'M9 20v-5H4', 'M15 20v-5h5'],
   winRestore: [
     roundedRect(5, 8, 11, 11, 1),
     'M8 8V6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-2'

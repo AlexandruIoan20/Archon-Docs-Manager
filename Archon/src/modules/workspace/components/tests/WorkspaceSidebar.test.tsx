@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
+import { registerSaveHandler } from '@/core/editor/save-registry'
 import {
   selectActivePath,
   selectActiveTab,
@@ -11,7 +20,7 @@ import { ModalHost } from '@/shared/components/layout/ModalHost'
 import { createArchonApiMock, type ArchonApiMock } from '@/test/archon-api-mock'
 import { queryWrapper } from '@/test/render-with-query'
 import { SAMPLE_TREE } from '@/test/sample-tree'
-import { SAMPLE_WORKSPACE, fail } from '@/test/workspace-api-mock'
+import { SAMPLE_WORKSPACE, fail, ok } from '@/test/workspace-api-mock'
 import { ConfirmDeleteModal } from '../ConfirmDeleteModal'
 import { WorkspaceSidebar } from '../WorkspaceSidebar'
 
@@ -22,12 +31,40 @@ const initial = {
 }
 
 const row = (name: string): HTMLElement => screen.getByRole('treeitem', { name })
+
+/** jsdom has no DataTransfer: a plain object stands in for it. */
+const dataTransfer = (): { setData: () => void; dropEffect: string; effectAllowed: string } => ({
+  setData: vi.fn(),
+  dropEffect: 'none',
+  effectAllowed: 'all'
+})
+
+/** Fires a drag event; jsdom's drag events carry no modifier keys, so `ctrlKey` is set by hand. */
+const drag = (
+  type: 'dragStart' | 'dragOver' | 'drop' | 'dragEnd',
+  target: HTMLElement,
+  { ctrlKey = false } = {}
+): boolean => {
+  const event = createEvent[type](target, { dataTransfer: dataTransfer() })
+  Object.defineProperty(event, 'ctrlKey', { value: ctrlKey })
+  return fireEvent(target, event)
+}
+
+/** Drags `from` onto `to`; returns whether the drop was accepted (dragover prevented). */
+const dragOnto = (from: HTMLElement, to: HTMLElement, options?: { ctrlKey?: boolean }): boolean => {
+  drag('dragStart', from)
+  const accepted = !drag('dragOver', to, options)
+  drag('drop', to, options)
+  drag('dragEnd', from)
+  return accepted
+}
 const queryRow = (name: string): HTMLElement | null => screen.queryByRole('treeitem', { name })
 
 describe('WorkspaceSidebar', () => {
   let mock: ArchonApiMock
   const onToggleInspector = vi.fn()
   const onExportHtml = vi.fn()
+  const onNewDiagram = vi.fn()
 
   beforeEach(async () => {
     useUiStore.setState(initial.ui, true)
@@ -40,7 +77,7 @@ describe('WorkspaceSidebar', () => {
       <>
         <WorkspaceSidebar
           onToggleInspector={onToggleInspector}
-          onNewDiagram={vi.fn()}
+          onNewDiagram={onNewDiagram}
           onExportHtml={onExportHtml}
         />
         <ModalHost modals={{ 'confirm-delete': ConfirmDeleteModal }} />
@@ -54,6 +91,7 @@ describe('WorkspaceSidebar', () => {
     delete window.archon
     onToggleInspector.mockReset()
     onExportHtml.mockReset()
+    onNewDiagram.mockReset()
   })
 
   it('shows the workspace name and top-level entries with recursive counts', () => {
@@ -141,22 +179,27 @@ describe('WorkspaceSidebar', () => {
     expect(onToggleInspector).toHaveBeenCalledOnce()
   })
 
+  it('shows the three New buttons in a row and opens the New diagram dialog', () => {
+    const names = ['New diagram…', 'New document', 'New folder']
+    const buttons = names.map((name) => screen.getByRole('button', { name }))
+    expect(new Set(buttons.map((button) => button.parentElement)).size).toBe(1)
+    fireEvent.click(buttons[0])
+    expect(onNewDiagram).toHaveBeenCalledOnce()
+  })
+
   it('creates a document in the target folder and opens it', async () => {
     fireEvent.click(row('Runbooks'))
-    fireEvent.click(screen.getByRole('button', { name: 'More new items' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New document' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New document' }))
 
     await waitFor(() =>
       expect(selectActivePath(useEditorStore.getState())).toBe('Runbooks/untitled-1.ardoc')
     )
     expect(mock.api.fs.createDocument).toHaveBeenCalledWith('Runbooks', undefined)
     expect(useUiStore.getState().toast?.message).toBe('Document created in Runbooks/')
-    expect(screen.queryByRole('menu', { name: 'New' })).not.toBeInTheDocument()
   })
 
   it('creates a folder, renames it inline and makes it the new target', async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'More new items' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'New folder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New folder' }))
     await waitFor(() => expect(useWorkspaceStore.getState().renaming).toBe('new-folder-1'))
     expect(useWorkspaceStore.getState().targetFolder).toBe('new-folder-1')
     expect(useUiStore.getState().toast?.message).toBe('Folder created')
@@ -225,6 +268,10 @@ describe('WorkspaceSidebar', () => {
         'New document',
         'New diagram…',
         'New folder',
+        'CutCtrl+X',
+        'CopyCtrl+C',
+        'PasteCtrl+V',
+        'DuplicateCtrl+D',
         'RenameF2',
         'Reveal in file manager',
         'Copy relative path',
@@ -278,6 +325,194 @@ describe('WorkspaceSidebar', () => {
 
       fireEvent.click(within(menuFor('incident-policy')).getByRole('menuitem', { name: 'Open' }))
       expect(selectActivePath(useEditorStore.getState())).toBe('incident-policy.ardoc')
+    })
+  })
+  describe('move and copy (plan 26)', () => {
+    const toast = (): string | undefined => useUiStore.getState().toast?.message
+    const key = (target: HTMLElement, letter: string): void => {
+      target.focus()
+      fireEvent.keyDown(target, { key: letter, ctrlKey: true })
+    }
+
+    it('moves a file dropped on a folder into it', async () => {
+      expect(dragOnto(row('incident-policy'), row('Runbooks'))).toBe(true)
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('incident-policy.ardoc', 'Runbooks')
+      )
+      await waitFor(() => expect(toast()).toBe('Moved to Runbooks/'))
+      expect(useWorkspaceStore.getState().expanded.Runbooks).toBe(true)
+    })
+
+    it('moves into the folder of the file it was dropped on', async () => {
+      fireEvent.click(row('Runbooks'))
+      dragOnto(row('incident-policy'), row('on-call'))
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('incident-policy.ardoc', 'Runbooks')
+      )
+    })
+
+    it('swaps the New buttons for a root drop zone while dragging, and moves out of folders', async () => {
+      fireEvent.click(row('Runbooks'))
+      expect(screen.queryByTestId('root-drop-zone')).not.toBeInTheDocument()
+      drag('dragStart', row('on-call'))
+      // The page changes a tick after dragstart (Chromium may cancel a drag otherwise).
+      const zone = await screen.findByTestId('root-drop-zone')
+      expect(zone).toHaveTextContent('Drop into secops-core/')
+      expect(screen.queryByRole('button', { name: 'New document' })).not.toBeInTheDocument()
+
+      expect(drag('dragOver', zone)).toBe(false)
+      drag('drop', zone)
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('Runbooks/on-call.ardoc', '')
+      )
+      expect(screen.queryByTestId('root-drop-zone')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'New document' })).toBeInTheDocument()
+    })
+
+    it('takes drops on the empty space below the rows as the root', async () => {
+      fireEvent.click(row('Runbooks'))
+      dragOnto(row('on-call'), screen.getByTestId('tree-scroll'))
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('Runbooks/on-call.ardoc', '')
+      )
+    })
+
+    it('refuses a folder into its own subfolder, and an entry into its own folder', () => {
+      fireEvent.click(row('Playbooks'))
+      expect(dragOnto(row('Playbooks'), row('Phishing'))).toBe(false)
+      expect(dragOnto(row('Phishing'), row('Playbooks'))).toBe(false)
+      expect(dragOnto(row('incident-policy'), screen.getByTestId('tree-scroll'))).toBe(false)
+      expect(mock.api.fs.move).not.toHaveBeenCalled()
+    })
+
+    it('copies instead of moving with Ctrl held at the drop', async () => {
+      expect(dragOnto(row('incident-policy'), row('Runbooks'), { ctrlKey: true })).toBe(true)
+      await waitFor(() =>
+        expect(mock.api.fs.copy).toHaveBeenCalledWith('incident-policy.ardoc', 'Runbooks')
+      )
+      expect(mock.api.fs.move).not.toHaveBeenCalled()
+      await waitFor(() => expect(toast()).toBe('Copied to Runbooks/'))
+    })
+
+    it('highlights the folder a drop would land in and fades the dragged row', async () => {
+      drag('dragStart', row('incident-policy'))
+      drag('dragOver', row('Runbooks'))
+      expect(row('Runbooks')).toHaveClass('bg-accent-soft')
+      await waitFor(() => expect(row('incident-policy')).toHaveClass('opacity-50'))
+      drag('dragEnd', row('incident-policy'))
+      expect(row('Runbooks')).not.toHaveClass('bg-accent-soft')
+      expect(row('incident-policy')).not.toHaveClass('opacity-50')
+    })
+
+    it('opens a closed folder held under the pointer', async () => {
+      drag('dragStart', row('incident-policy'))
+      drag('dragOver', row('Playbooks'))
+      expect(row('Playbooks')).toHaveAttribute('aria-expanded', 'false')
+      await waitFor(() => expect(row('Playbooks')).toHaveAttribute('aria-expanded', 'true'))
+      drag('dragEnd', row('incident-policy'))
+    })
+
+    it('cuts and pastes with the keyboard, fading the cut row until then', async () => {
+      key(row('incident-policy'), 'x')
+      expect(useWorkspaceStore.getState().clipboard).toEqual({
+        mode: 'cut',
+        relPath: 'incident-policy.ardoc',
+        isFolder: false
+      })
+      expect(row('incident-policy')).toHaveClass('opacity-50')
+
+      key(row('Runbooks'), 'v')
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('incident-policy.ardoc', 'Runbooks')
+      )
+      await waitFor(() => expect(useWorkspaceStore.getState().clipboard).toBeNull())
+    })
+
+    it('cancels a cut with Escape, and pasting it back in place does nothing', () => {
+      key(row('incident-policy'), 'x')
+      fireEvent.keyDown(row('incident-policy'), { key: 'Escape' })
+      expect(useWorkspaceStore.getState().clipboard).toBeNull()
+
+      key(row('incident-policy'), 'x')
+      key(row('incident-policy'), 'v')
+      expect(useWorkspaceStore.getState().clipboard).toBeNull()
+      expect(mock.api.fs.move).not.toHaveBeenCalled()
+    })
+
+    it('keeps the cut when the move fails, and says why', async () => {
+      mock.api.fs.move.mockResolvedValueOnce(fail('ALREADY_EXISTS', '“x” already exists there'))
+      key(row('incident-policy'), 'x')
+      key(row('Runbooks'), 'v')
+      await waitFor(() => expect(toast()).toBe('“x” already exists there'))
+      expect(useWorkspaceStore.getState().clipboard?.relPath).toBe('incident-policy.ardoc')
+    })
+
+    it('copies and pastes through the menu, and the copy can be pasted again', async () => {
+      const menuFor = (name: string): HTMLElement => {
+        fireEvent.contextMenu(row(name), { clientX: 40, clientY: 80 })
+        return screen.getByRole('menu', { name })
+      }
+      const paste = within(menuFor('Runbooks')).getByRole('menuitem', { name: /Paste/ })
+      expect(paste).toBeDisabled()
+      fireEvent.keyDown(document, { key: 'Escape' })
+
+      fireEvent.click(
+        within(menuFor('incident-policy')).getByRole('menuitem', { name: /^CopyCtrl/ })
+      )
+      expect(toast()).toBe('incident-policy copied: paste it into a folder')
+      fireEvent.click(within(menuFor('Runbooks')).getByRole('menuitem', { name: /Paste/ }))
+      await waitFor(() =>
+        expect(mock.api.fs.copy).toHaveBeenCalledWith('incident-policy.ardoc', 'Runbooks')
+      )
+      expect(useWorkspaceStore.getState().clipboard?.mode).toBe('copy')
+    })
+
+    it('duplicates next to the original', async () => {
+      key(row('incident-policy'), 'd')
+      await waitFor(() =>
+        expect(mock.api.fs.copy).toHaveBeenCalledWith('incident-policy.ardoc', '')
+      )
+      await waitFor(() => expect(toast()).toBe('Duplicated as incident-policy copy'))
+    })
+
+    it('offers creating and pasting in the root on the empty space', async () => {
+      fireEvent.click(row('Runbooks'))
+      key(row('on-call'), 'x')
+      fireEvent.contextMenu(screen.getByTestId('tree-scroll'), { clientX: 40, clientY: 400 })
+      const menu = screen.getByRole('menu', { name: 'secops-core' })
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent)
+      ).toEqual(['New document', 'New diagram…', 'New folder', 'PasteCtrl+V'])
+      fireEvent.click(within(menu).getByRole('menuitem', { name: /Paste/ }))
+      await waitFor(() =>
+        expect(mock.api.fs.move).toHaveBeenCalledWith('Runbooks/on-call.ardoc', '')
+      )
+    })
+
+    it('saves an open file with pending edits first, and its tab follows the move', async () => {
+      fireEvent.click(row('incident-policy'))
+      const tab = selectActiveTab(useEditorStore.getState())
+      if (!tab) throw new Error('no tab')
+      const order: string[] = []
+      const save = vi.fn(() => {
+        order.push('save')
+        return Promise.resolve(true)
+      })
+      const unregister = registerSaveHandler(tab.id, save)
+      mock.api.fs.move.mockImplementationOnce((relPath: string, target: string) => {
+        order.push('move')
+        return Promise.resolve(ok({ relPath: `${target}/${relPath}`, name: relPath }))
+      })
+      act(() => useEditorStore.getState().setDirty(tab.id, true))
+
+      dragOnto(row('incident-policy'), row('Runbooks'))
+      await waitFor(() =>
+        expect(selectActivePath(useEditorStore.getState())).toBe('Runbooks/incident-policy.ardoc')
+      )
+      expect(order).toEqual(['save', 'move'])
+      unregister()
     })
   })
 })
