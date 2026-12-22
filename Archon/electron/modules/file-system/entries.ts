@@ -9,14 +9,14 @@ import { isHidden, normalizeRelPath, resolveInWorkspace } from './paths'
 
 export type TrashFn = (absolutePath: string) => Promise<void>
 
-interface Entry {
+export interface Entry {
   path: string
   rel: string
   isFolder: boolean
 }
 
 /** A folder or an app file: never the root, `workspace.arws` or hidden files. */
-async function resolveEntry(root: string, relPath: string): Promise<Entry> {
+export async function resolveEntry(root: string, relPath: string): Promise<Entry> {
   const rel = normalizeRelPath(relPath)
   if (rel === '') throw new AppError('INVALID_ARGUMENT', 'The workspace root cannot be changed')
   const path = await resolveInWorkspace(root, rel)

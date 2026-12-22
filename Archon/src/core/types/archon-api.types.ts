@@ -58,6 +58,7 @@ export interface ArchonApi {
     writeDiagram: (relPath: string, diagram: ArchonDiagram) => Promise<Result<ArchonDiagram>>
     rename: (relPath: string, newName: string) => Promise<Result<EntryRef>>
     move: (relPath: string, targetFolderRel: string) => Promise<Result<EntryRef>>
+    copy: (relPath: string, targetFolderRel: string) => Promise<Result<EntryRef>>
     delete: (relPath: string) => Promise<Result<null>>
   }
   index: {

@@ -13,6 +13,7 @@ export {
   selectExpandedPaths,
   type PendingDelete,
   type SideTab,
+  type TreeClipboard,
   type WorkspaceState
 } from './workspace.store'
 export {

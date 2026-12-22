@@ -35,6 +35,13 @@ export function createFsApiMock(): MockedSection<ArchonApi['fs']> {
     move: vi.fn((relPath: string, target: string) =>
       Promise.resolve(ok(ref(join(target, relPath.split('/').pop() ?? relPath))))
     ),
+    copy: vi.fn((relPath: string, target: string) => {
+      const name = relPath.split('/').pop() ?? relPath
+      const ext = /\.ar(doc|diag)$/.exec(name)?.[0] ?? ''
+      const copyName =
+        parent(relPath) === target ? `${name.slice(0, name.length - ext.length)} copy${ext}` : name
+      return Promise.resolve(ok(ref(join(target, copyName))))
+    }),
     delete: vi.fn(() => Promise.resolve(ok(null)))
   }
 }

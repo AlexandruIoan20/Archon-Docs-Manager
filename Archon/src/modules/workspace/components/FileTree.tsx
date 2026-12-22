@@ -1,4 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
+import { isSameOrInside } from '@/core/utils/rel-path'
+import type { TreeDrag } from '../hooks/useTreeDrag'
 import { useTreeKeyboard, type TreeKeyboardActions } from '../hooks/useTreeKeyboard'
 import type { TreeRow } from '../utils/flatten-tree'
 import { FileTreeNode } from './FileTreeNode'
@@ -9,7 +11,14 @@ export interface FileTreeProps extends TreeKeyboardActions {
   /** Custom name cell for a row (inline rename); `undefined` keeps the default. */
   renderName?: (row: TreeRow) => ReactNode | undefined
   onContextMenu?: (row: TreeRow, event: MouseEvent<HTMLDivElement>) => void
+  /** Drag & drop of rows (plan 26). */
+  drag?: TreeDrag
+  /** The entry that was cut: shown faded until Paste. */
+  cutPath?: string | null
 }
+
+const within = (relPath: string, prefix?: string | null): boolean =>
+  prefix ? isSameOrInside(relPath, prefix) : false
 
 /**
  * The file tree as a flat list of rows. Plain rendering is fine for a few
@@ -20,6 +29,8 @@ export function FileTree({
   query,
   renderName,
   onContextMenu,
+  drag,
+  cutPath,
   ...actions
 }: FileTreeProps): React.JSX.Element {
   const keyboard = useTreeKeyboard(rows, actions)
@@ -39,30 +50,37 @@ export function FileTree({
 
   return (
     <div role="tree" aria-label="Files" className="min-w-full">
-      {rows.map((row, index) => (
-        <FileTreeNode
-          key={row.entry.relPath}
-          row={row}
-          rowRef={keyboard.registerRow(row.entry.relPath)}
-          tabbable={row.entry.relPath === focusable}
-          onActivate={(clicked) => {
-            keyboard.setFocusedPath(clicked.entry.relPath)
-            actions.onActivate(clicked)
-          }}
-          onFocus={() => keyboard.setFocusedPath(row.entry.relPath)}
-          onKeyDown={(event) => keyboard.onKeyDown(event, index)}
-          onRename={actions.onRename}
-          onContextMenu={
-            onContextMenu
-              ? (event) => {
-                  keyboard.setFocusedPath(row.entry.relPath)
-                  onContextMenu(row, event)
-                }
-              : undefined
-          }
-          nameSlot={renderName?.(row)}
-        />
-      ))}
+      {rows.map((row, index) => {
+        const nameSlot = renderName?.(row)
+        const relPath = row.entry.relPath
+        return (
+          <FileTreeNode
+            key={relPath}
+            row={row}
+            rowRef={keyboard.registerRow(relPath)}
+            tabbable={relPath === focusable}
+            onActivate={(clicked) => {
+              keyboard.setFocusedPath(clicked.entry.relPath)
+              actions.onActivate(clicked)
+            }}
+            onFocus={() => keyboard.setFocusedPath(relPath)}
+            onKeyDown={(event) => keyboard.onKeyDown(event, index)}
+            onRename={actions.onRename}
+            onContextMenu={
+              onContextMenu
+                ? (event) => {
+                    keyboard.setFocusedPath(relPath)
+                    onContextMenu(row, event)
+                  }
+                : undefined
+            }
+            nameSlot={nameSlot}
+            dragProps={drag && nameSlot === undefined ? drag.rowProps(row) : undefined}
+            dropTarget={row.type === 'folder' && drag?.overFolder === relPath}
+            dimmed={within(relPath, cutPath) || within(relPath, drag?.source?.relPath)}
+          />
+        )
+      })}
     </div>
   )
 }

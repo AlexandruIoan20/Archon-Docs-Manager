@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState, type KeyboardEvent } from 'react'
+import type { ShortcutId } from '@/core/constants/shortcuts'
 import { matchesShortcut } from '@/shared/hooks/useKeyboard'
+import { usePlatform } from '@/shared/hooks/usePlatform'
 import { parentRowIndex, type TreeRow } from '../utils/flatten-tree'
 
 export interface TreeKeyboardActions {
@@ -9,6 +11,13 @@ export interface TreeKeyboardActions {
   onRename?: (row: TreeRow) => void
   /** Delete / Backspace (plan 09). */
   onDelete?: (row: TreeRow) => void
+  /** Ctrl/Cmd+X, C, V and D (plan 26); Paste goes into the row's folder. */
+  onCut?: (row: TreeRow) => void
+  onCopy?: (row: TreeRow) => void
+  onPaste?: (row: TreeRow) => void
+  onDuplicate?: (row: TreeRow) => void
+  /** Escape: forgets a Cut / Copy. Returns false when there was nothing to forget. */
+  onCancelClipboard?: () => boolean
 }
 
 export interface TreeKeyboard {
@@ -27,6 +36,7 @@ export function useTreeKeyboard(
   rows: readonly TreeRow[],
   actions: TreeKeyboardActions
 ): TreeKeyboard {
+  const isMac = usePlatform() === 'darwin'
   const [focusedPath, setFocusedPath] = useState<string | null>(null)
   const elements = useRef(new Map<string, HTMLDivElement>())
 
@@ -73,26 +83,30 @@ export function useTreeKeyboard(
         else if (parentRowIndex(rows, index) !== -1) focusIndex(parentRowIndex(rows, index))
         break
       default:
-        // Enter, F2 and Delete come from the shortcut registry (`tree.*`).
+        // Enter, F2, Delete, Cut/Copy/Paste… come from the shortcut registry (`tree.*`).
         if (!runShortcut(event.nativeEvent, row)) return
     }
     event.preventDefault()
   }
 
-  /** The tree's registry shortcuts; plain keys, so the platform does not matter. */
+  /** The tree's registry shortcuts. A handled key is not seen by the editors' shortcuts. */
   const runShortcut = (event: globalThis.KeyboardEvent, row: TreeRow): boolean => {
-    const is = (id: 'tree.open' | 'tree.rename' | 'tree.delete'): boolean =>
-      matchesShortcut(event, id, false)
-    if (is('tree.open')) {
-      actions.onActivate(row)
-    } else if (is('tree.rename') && actions.onRename) {
-      actions.onRename(row)
-    } else if (is('tree.delete') && actions.onDelete) {
-      actions.onDelete(row)
-    } else {
-      return false
+    const rowActions: [ShortcutId, ((row: TreeRow) => void) | undefined][] = [
+      ['tree.open', actions.onActivate],
+      ['tree.rename', actions.onRename],
+      ['tree.delete', actions.onDelete],
+      ['tree.cut', actions.onCut],
+      ['tree.copy', actions.onCopy],
+      ['tree.paste', actions.onPaste],
+      ['tree.duplicate', actions.onDuplicate]
+    ]
+    for (const [id, run] of rowActions) {
+      if (!run || !matchesShortcut(event, id, isMac)) continue
+      run(row)
+      return true
     }
-    return true
+    if (matchesShortcut(event, 'tree.cancel', isMac)) return actions.onCancelClipboard?.() ?? false
+    return false
   }
 
   return { focusedPath, setFocusedPath, registerRow, onKeyDown }

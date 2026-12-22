@@ -94,6 +94,8 @@ export interface IpcInvokeContract {
   /** Files keep their extension; `newName` is the name shown in the tree. */
   'fs:rename': { args: [relPath: string, newName: string]; result: Result<EntryRef> }
   'fs:move': { args: [relPath: string, targetFolderRel: string]; result: Result<EntryRef> }
+  /** A taken name becomes `<name> copy`; app files in the copy get new ids. */
+  'fs:copy': { args: [relPath: string, targetFolderRel: string]; result: Result<EntryRef> }
   /** Moves the entry to the system trash. */
   'fs:delete': { args: [relPath: string]; result: Result<null> }
 

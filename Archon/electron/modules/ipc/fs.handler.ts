@@ -2,6 +2,7 @@ import { shell } from 'electron'
 import type { EntryRef } from '@/core/types'
 import { AppError } from '../errors'
 import { createDiagram, readDiagram, writeDiagram } from '../file-system/diagrams'
+import { copyEntry } from '../file-system/copy'
 import { createDocument, readDocument, writeDocument } from '../file-system/documents'
 import { createFolder, deleteEntry, moveEntry, renameEntry } from '../file-system/entries'
 import { requireCurrent } from '../file-system/workspace'
@@ -71,6 +72,12 @@ export function registerFsHandlers(): void {
     assertString(relPath, 'Path')
     assertString(targetFolderRel, 'Target folder')
     return indexed(await moveEntry(root(), relPath, targetFolderRel), relPath)
+  })
+
+  handleResult('fs:copy', async (_event, relPath, targetFolderRel) => {
+    assertString(relPath, 'Path')
+    assertString(targetFolderRel, 'Target folder')
+    return indexed(await copyEntry(root(), relPath, targetFolderRel))
   })
 
   handleResult('fs:delete', async (_event, relPath) => {

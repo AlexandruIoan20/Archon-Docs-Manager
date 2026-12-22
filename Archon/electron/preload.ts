@@ -86,6 +86,7 @@ const api: ArchonApi = {
     writeDiagram: (relPath, diagram) => invoke('fs:write-diagram', relPath, diagram),
     rename: (relPath, newName) => invoke('fs:rename', relPath, newName),
     move: (relPath, targetFolderRel) => invoke('fs:move', relPath, targetFolderRel),
+    copy: (relPath, targetFolderRel) => invoke('fs:copy', relPath, targetFolderRel),
     delete: (relPath) => invoke('fs:delete', relPath)
   },
   index: {

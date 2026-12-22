@@ -64,4 +64,18 @@ describe('workspace.store path bookkeeping', () => {
     expect(selectExpandedPaths(state())).toEqual(['Playbooks', 'Runbooks'])
     expect(state().targetFolder).toBe('Playbooks')
   })
+
+  it('keeps a cut or copied entry in step with a move, and drops it with a delete', () => {
+    state().setClipboard({
+      mode: 'cut',
+      relPath: 'Playbooks/Phishing/triage.ardiag',
+      isFolder: false
+    })
+    state().remapPaths('Playbooks', 'Plays')
+    expect(state().clipboard?.relPath).toBe('Plays/Phishing/triage.ardiag')
+    state().forgetPaths('Runbooks', '')
+    expect(state().clipboard?.relPath).toBe('Plays/Phishing/triage.ardiag')
+    state().forgetPaths('Plays/Phishing', 'Plays')
+    expect(state().clipboard).toBeNull()
+  })
 })

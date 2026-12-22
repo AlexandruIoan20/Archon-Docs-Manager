@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react'
 import { Icon } from '@/shared/components/icons'
 import { TruncatedText } from '@/shared/components/ui'
 import { cn } from '@/shared/utils/cn'
+import type { RowDragProps } from '../hooks/useTreeDrag'
 import type { TreeRow } from '../utils/flatten-tree'
 import { TREE_INDENT, TREE_PADDING, TreeGuides } from './TreeGuides'
 
@@ -19,6 +20,12 @@ export interface FileTreeNodeProps {
   /** Replaces the name, e.g. with an inline rename field (plan 09). */
   nameSlot?: ReactNode
   rowRef?: Ref<HTMLDivElement>
+  /** Drag & drop (plan 26); left out while the row is being renamed. */
+  dragProps?: RowDragProps
+  /** A drop now would land in this folder. */
+  dropTarget?: boolean
+  /** Cut, or being dragged (or inside such a folder). */
+  dimmed?: boolean
 }
 
 // Deep rows widen the tree so it scrolls on its own instead of squeezing names to nothing.
@@ -35,7 +42,10 @@ export function FileTreeNode({
   onRename,
   onContextMenu,
   nameSlot,
-  rowRef
+  rowRef,
+  dragProps,
+  dropTarget = false,
+  dimmed = false
 }: FileTreeNodeProps): React.JSX.Element {
   const folder = row.type === 'folder'
   const highlighted = folder ? row.isTarget : row.isActive
@@ -56,6 +66,7 @@ export function FileTreeNode({
       onContextMenu={onContextMenu}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
+      {...dragProps}
       style={{
         paddingLeft: TREE_PADDING + row.depth * TREE_INDENT,
         minWidth: TREE_PADDING + row.depth * TREE_INDENT + MIN_NAME_WIDTH
@@ -67,7 +78,9 @@ export function FileTreeNode({
           ? cn('text-fg', row.isTarget ? TARGET_BG : 'hover:bg-surface-2')
           : row.isActive
             ? 'bg-accent-soft text-fg shadow-[inset_2px_0_0_var(--accent)]'
-            : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
+            : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+        dropTarget && 'bg-accent-soft text-fg shadow-[inset_0_0_0_1px_var(--accent)]',
+        dimmed && 'opacity-50'
       )}
     >
       <TreeGuides depth={row.depth} />

@@ -10,6 +10,13 @@ export interface PendingDelete {
   isFolder: boolean
 }
 
+/** An entry cut or copied in the tree, waiting for Paste. */
+export interface TreeClipboard {
+  mode: 'cut' | 'copy'
+  relPath: string
+  isFolder: boolean
+}
+
 export interface WorkspaceState {
   /** The open workspace, mirrored from the `workspace:get-current` query. */
   current: WorkspaceInfo | null
@@ -23,6 +30,8 @@ export interface WorkspaceState {
   renaming: string | null
   /** Entry waiting for the delete confirmation. */
   pendingDelete: PendingDelete | null
+  /** Cut / Copy in the tree: app-internal, never the system clipboard. */
+  clipboard: TreeClipboard | null
 
   /** Switching workspaces resets the tree state. */
   setCurrent: (workspace: WorkspaceInfo | null) => void
@@ -35,7 +44,8 @@ export interface WorkspaceState {
   setQuery: (query: string) => void
   setRenaming: (relPath: string | null) => void
   setPendingDelete: (entry: PendingDelete | null) => void
-  /** Keeps expansion and target in step with a rename or move. */
+  setClipboard: (clipboard: TreeClipboard | null) => void
+  /** Keeps expansion, target and clipboard in step with a rename or move. */
   remapPaths: (from: string, to: string) => void
   /** Drops state for a deleted entry; the target falls back to its parent. */
   forgetPaths: (relPath: string, parent: string) => void
@@ -47,7 +57,8 @@ const TREE_DEFAULTS = {
   sideTab: 'files',
   query: '',
   renaming: null,
-  pendingDelete: null
+  pendingDelete: null,
+  clipboard: null
 } as const satisfies Partial<WorkspaceState>
 
 /**
@@ -81,13 +92,18 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
   setQuery: (query) => set({ query }),
   setRenaming: (renaming) => set({ renaming }),
   setPendingDelete: (pendingDelete) => set({ pendingDelete }),
+  setClipboard: (clipboard) => set({ clipboard }),
 
   remapPaths: (from, to) =>
     set((state) => ({
       expanded: Object.fromEntries(
         Object.entries(state.expanded).map(([path, open]) => [remapPath(path, from, to), open])
       ),
-      targetFolder: remapPath(state.targetFolder, from, to)
+      targetFolder: remapPath(state.targetFolder, from, to),
+      clipboard: state.clipboard && {
+        ...state.clipboard,
+        relPath: remapPath(state.clipboard.relPath, from, to)
+      }
     })),
 
   forgetPaths: (relPath, parent) =>
@@ -95,7 +111,9 @@ export const useWorkspaceStore = create<WorkspaceState>()((set) => ({
       expanded: Object.fromEntries(
         Object.entries(state.expanded).filter(([path]) => !isSameOrInside(path, relPath))
       ),
-      targetFolder: isSameOrInside(state.targetFolder, relPath) ? parent : state.targetFolder
+      targetFolder: isSameOrInside(state.targetFolder, relPath) ? parent : state.targetFolder,
+      clipboard:
+        state.clipboard && isSameOrInside(state.clipboard.relPath, relPath) ? null : state.clipboard
     }))
 }))
 

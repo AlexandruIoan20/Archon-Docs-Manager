@@ -112,7 +112,7 @@ electron/
     │   │                             window:toggle-fullscreen / is-fullscreen (F11)
     │   ├── settings.handler.ts    ✅ [05] settings:get / update, system:get-theme, evenimentul system:theme-changed
     │   ├── workspace.handler.ts      [07] creare / deschidere workspace, evenimente watcher
-    │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere
+    │   ├── fs.handler.ts             [09] CRUD .ardoc / .ardiag / foldere; [26] fs:copy
     │   ├── db.handler.ts          ✅ [10] index:get-status / rebuild / list-tags, search:query
     │   └── export.handler.ts      ✅ [19] export:save, export:pdf-from-svg
     ├── settings/
@@ -126,6 +126,7 @@ electron/
     │   ├── writer.ts                 [07] scriere atomică
     │   ├── watcher.ts                [07] chokidar → evenimente către renderer
     │   ├── entries.ts                [09] arbore de fișiere / foldere
+    │   ├── copy.ts                ✅ [26] copiere fișier / folder, id-uri noi, nume „<nume> copy”
     │   ├── documents.ts              [09] operații .ardoc
     │   ├── diagrams.ts               [09] operații .ardiag
     │   └── naming.ts                 [09] nume unice, sanitizare
@@ -237,7 +238,8 @@ src/modules/
 │   │   ├── WorkspaceSidebar.tsx                  [08]
 │   │   ├── WorkspaceHeader.tsx                   [08]
 │   │   ├── SidebarTabs.tsx                       [08] Files / Diagrams
-│   │   ├── NewMenu.tsx                           [08] split-button „New”; [17] deschide dialogul
+│   │   ├── NewButtons.tsx                        [08] butoanele „New” (diagramă, document, folder)
+│   │   ├── RootDropZone.tsx                      ✅ [26] banda „Drop into <root>/” în locul butoanelor, cât timp tragi
 │   │   ├── FileTree.tsx                          [08] listă virtualizată
 │   │   ├── FileTreeNode.tsx                      [08]
 │   │   ├── TreeGuides.tsx                        [08] liniile de ghidaj
@@ -248,10 +250,13 @@ src/modules/
 │   ├── hooks/
 │   │   ├── useWorkspace.ts                       [07]
 │   │   ├── useFileActions.ts                     [09] (crearea de diagrame e în useCreateDiagram [17])
-│   │   └── useTreeKeyboard.ts                    [08] săgeți; Enter / F2 / Delete din registru [20]
+│   │   ├── useTreeKeyboard.ts                    [08] săgeți; Enter / F2 / Delete din registru [20]; Ctrl+X/C/V/D, Esc [26]
+│   │   ├── useTreeDrag.ts                        ✅ [26] drag & drop HTML5: țintă, evidențiere, deschidere la hover
+│   │   └── useTreeTransfer.ts                    ✅ [26] Cut / Copy / Paste / Duplicate, clipboard intern
 │   └── utils/
 │       ├── flatten-tree.ts                       [08]
-│       └── tree-menu-items.ts                    ✅ [20] New… (în folder) / Rename / Reveal / Copy path / Delete
+│       ├── transfer-rules.ts                     ✅ [26] unde ajunge un drop / paste și ce e refuzat
+│       └── tree-menu-items.ts                    ✅ [20] New… / Cut / Copy / Paste / Duplicate [26] / Rename / Reveal / Copy path / Delete; meniul zonei goale [26]
 │
 ├── editor/                                       ✅ [11] tab system + EditorPane
 │   ├── index.ts                                  ✅
